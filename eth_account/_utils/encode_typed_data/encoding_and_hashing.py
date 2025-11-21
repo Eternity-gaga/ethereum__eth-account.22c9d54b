@@ -27,7 +27,6 @@ from eth_account._utils.encode_typed_data.helpers import (
 
 
 def get_primary_type(types: Dict[str, List[Dict[str, str]]]) -> str:
-    custom_types = set(types.keys())
     custom_types_that_are_deps = set()
 
     for type_ in custom_types:
