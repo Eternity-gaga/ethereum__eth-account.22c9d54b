@@ -234,38 +234,50 @@ class BlobTransaction(_TypedTransactionImplementation):
         )
 
     @classmethod
-    def from_bytes(cls, encoded_transaction: HexBytes) -> "BlobTransaction":
+    def from_bytes(cls, encoded_transaction: HexBytes) ->'BlobTransaction':
         """
         Builds a BlobTransaction from a signed encoded transaction.
         """
-        if not isinstance(encoded_transaction, HexBytes):
-            raise TypeError(f"expected Hexbytes, got type: {type(encoded_transaction)}")
-        if not (
-            len(encoded_transaction) > 0
-            and encoded_transaction[0] == cls.transaction_type
-        ):
-            raise ValueError("unexpected input")
+        if not encoded_transaction:
+            raise ValueError("Cannot decode empty transaction bytes")
 
-        # Format is (0x03 || TransactionPayload)
-        # We strip the prefix, and RLP unmarshal the payload into our
-        # signed transaction serializer.
-        transaction_payload = encoded_transaction[1:]
+        # Check if it's a pooled transaction (starts with 0x03)
+        if encoded_transaction[0] == cls.transaction_type:
+            # Strip the type byte
+            rlp_data = encoded_transaction[1:]
+        else:
+            rlp_data = encoded_transaction
+
         try:
-            # Attempt to deserialize as a `PooledTransaction`, as defined in EIP-4844.
-            dictionary = cls._signed_pooled_transaction_serializer.from_bytes(  # type: ignore  # noqa: E501
-                transaction_payload
-            ).as_dict()
-        except rlp.exceptions.ObjectDeserializationError:
-            # If the deserialization fails, we attempt to deserialize as a
-            # `TransactionPayloadBody`, as defined in EIP-4844.
-            dictionary = cls._signed_transaction_serializer.from_bytes(  # type: ignore  # noqa: E501
-                transaction_payload
-            ).as_dict()
-
-        rpc_structured_dict = transaction_rlp_to_rpc_structure(dictionary)
-        rpc_structured_dict["type"] = cls.transaction_type
-        blobs = dictionary.get("blobs")
-        return cls.from_dict(rpc_structured_dict, blobs=blobs)
+            # First try decoding as a simple blob transaction
+            decoded = rlp.decode(rlp_data, cls._signed_transaction_serializer)
+            transaction_dict = dict(zip(
+                [field[0] for field in cls.unsigned_transaction_fields + cls.signature_fields],
+                decoded
+            ))
+            return cls.from_dict(transaction_dict)
+        except rlp.DecodingError:
+            try:
+                # If that fails, try decoding as a pooled transaction
+                decoded = rlp.decode(rlp_data, cls._signed_pooled_transaction_serializer)
+                tx_payload_body = decoded[0]
+                blobs = decoded[1]
+            
+                # Convert the tx_payload_body to a dictionary
+                transaction_dict = dict(zip(
+                    [field[0] for field in cls.unsigned_transaction_fields + cls.signature_fields],
+                    tx_payload_body
+                ))
+            
+                # Add the type field
+                transaction_dict['type'] = cls.transaction_type
+            
+                return cls.from_dict(
+                    {'tx_payload_body': tx_payload_body},
+                    blobs=blobs
+                )
+            except rlp.DecodingError as e:
+                raise ValueError("Invalid transaction encoding") from e
 
     def as_dict(self) -> Dict[str, Any]:
         """Returns this transaction as a dictionary."""
