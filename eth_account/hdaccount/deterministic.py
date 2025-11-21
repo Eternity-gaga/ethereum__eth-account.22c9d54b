@@ -217,13 +217,6 @@ class HDPath:
             raise ValidationError(f'Path is not valid: "{path}". Must start with "m"')
 
         decoded_path = []
-        for _idx, node in enumerate(nodes[1:]):  # We don't need the root node 'm'
-            try:
-                decoded_path.append(Node.decode(node))
-            except ValidationError as err:
-                raise ValidationError(
-                    f'Path "{path}" is not valid. Issue with node "{node}": {err}'
-                ) from err
 
         self._path = decoded_path
 
