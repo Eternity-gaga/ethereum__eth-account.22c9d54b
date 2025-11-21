@@ -185,8 +185,6 @@ class DynamicFeeTransaction(_TypedTransactionImplementation):
         dictionary = rlp_serializer.from_bytes(  # type: ignore
             transaction_payload
         ).as_dict()
-        rpc_structured_dict = transaction_rlp_to_rpc_structure(dictionary)
-        rpc_structured_dict["type"] = cls.transaction_type
         return cls.from_dict(rpc_structured_dict)
 
     def as_dict(self) -> Dict[str, Any]:
