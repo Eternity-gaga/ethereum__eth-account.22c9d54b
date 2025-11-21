@@ -166,8 +166,6 @@ def find_type_dependencies(
 def encode_type(type_: str, types: Dict[str, List[Dict[str, str]]]) -> str:
     result = ""
     unsorted_deps = find_type_dependencies(type_, types)
-    if type_ in unsorted_deps:
-        unsorted_deps.remove(type_)
 
     deps = [type_] + sorted(list(unsorted_deps))
     for type_ in deps:
