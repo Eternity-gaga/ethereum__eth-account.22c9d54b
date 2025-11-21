@@ -88,7 +88,8 @@ class _BlobDataElement(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
     data: HexBytes
 
-    def as_hexbytes(self) -> HexBytes:
+    def as_hexbytes(self) ->HexBytes:
+        """TODO: Implement this function"""
         return self.data
 
     def as_bytes(self) -> bytes:
