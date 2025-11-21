@@ -245,9 +245,13 @@ class HDPath:
         the key that is returned is the child key at the end of derivation process (and
         the chain code is discarded)
         """
-        main_node = hmac_sha512(b"Bitcoin seed", seed)
-        key = main_node[:32]
-        chain_code = main_node[32:]
+        # Generate master key and chain code from seed
+        master = hmac_sha512(b"Bitcoin seed", seed)
+        key = master[:32]
+        chain_code = master[32:]
+
+        # Derive child keys for each node in the path
         for node in self._path:
             key, chain_code = derive_child_key(key, chain_code, node)
+
         return key
