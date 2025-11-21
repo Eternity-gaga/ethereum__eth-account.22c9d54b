@@ -246,7 +246,8 @@ class _TypedTransactionImplementation(ABC):
 
     @abstractmethod
     def hash(self) -> bytes:
-        pass
+        """Returns the Keccak-256 hash of the transaction's payload (serialized data)"""
+        return hashlib.sha3_256(self.payload()).digest()
 
     @abstractmethod
     def payload(self) -> bytes:
