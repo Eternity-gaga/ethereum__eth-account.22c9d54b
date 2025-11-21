@@ -223,13 +223,6 @@ def hash_eip712_message(
 
 
 def hash_domain(domain_data: Dict[str, Any]) -> bytes:
-    eip712_domain_map = {
-        "name": {"name": "name", "type": "string"},
-        "version": {"name": "version", "type": "string"},
-        "chainId": {"name": "chainId", "type": "uint256"},
-        "verifyingContract": {"name": "verifyingContract", "type": "address"},
-        "salt": {"name": "salt", "type": "bytes32"},
-    }
 
     for k in domain_data.keys():
         if k not in eip712_domain_map.keys():
@@ -239,6 +232,13 @@ def hash_domain(domain_data: Dict[str, Any]) -> bytes:
         "EIP712Domain": [
             eip712_domain_map[k] for k in eip712_domain_map.keys() if k in domain_data
         ]
+    }
+    eip712_domain_map = {
+        "name": {"name": "name", "type": "string"},
+        "version": {"name": "version", "type": "string"},
+        "chainId": {"name": "chainId", "type": "uint256"},
+        "verifyingContract": {"name": "verifyingContract", "type": "address"},
+        "salt": {"name": "salt", "type": "bytes32"},
     }
 
     return hash_struct("EIP712Domain", domain_types, domain_data)
