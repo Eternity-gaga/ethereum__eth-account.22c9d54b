@@ -141,16 +141,6 @@ class BlobTransaction(_TypedTransactionImplementation):
     ):
         self.dictionary = dictionary
 
-        if blobs is not None:
-            self.blob_data = BlobPooledTransactionData(
-                blobs=[Blob(data=HexBytes(blob_data)) for blob_data in blobs]
-            )
-            if "blobVersionedHashes" in dictionary:
-                self._validate_versioned_hashes_against_blob_data(
-                    dictionary["blobVersionedHashes"],
-                    self.blob_data,
-                )
-
     @classmethod
     def assert_valid_fields(
         cls,
