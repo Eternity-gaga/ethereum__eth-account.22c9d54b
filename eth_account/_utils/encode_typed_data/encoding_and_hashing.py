@@ -57,7 +57,7 @@ def encode_field(
         else:
             return ("bytes32", keccak(encode_data(type_, types, value)))
 
-    elif type_ in ["string", "bytes"] and value is None:
+    elif value is None and type_ in ["string", "bytes"]:
         return ("bytes32", b"")
 
     # None is allowed only for custom and dynamic types
@@ -97,7 +97,7 @@ def encode_field(
             elif isinstance(value, str):
                 value = to_bytes(text=value)
             else:
-                if isinstance(value, int) and value < 0:
+                if value < 0 and isinstance(value, int):
                     value = 0
 
                 value = to_bytes(value)
