@@ -22,6 +22,25 @@ ETHEREUM_DEFAULT_PATH = "m/44'/60'/0'/0/0"
 
 
 def generate_mnemonic(num_words: int, lang: Union[Language, str]) -> str:
+    """Generate a BIP39 mnemonic phrase with the specified number of words and language.
+    
+    Args:
+        num_words: Number of words in the mnemonic (typically 12, 15, 18, 21, or 24)
+        lang: Language to use for the mnemonic (either Language enum or string)
+    
+    Returns:
+        The generated mnemonic phrase as a string
+    """
+    if isinstance(lang, str):
+        lang = Language(lang.lower())
+    
+    if num_words not in (12, 15, 18, 21, 24):
+        warnings.warn(
+            f"Non-standard number of words: {num_words}. "
+            "Standard BIP39 mnemonics use 12, 15, 18, 21 or 24 words.",
+            UserWarning
+        )
+    
     return Mnemonic(lang).generate(num_words)
 
 
