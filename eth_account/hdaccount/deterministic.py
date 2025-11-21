@@ -209,33 +209,25 @@ class HDPath:
                                   or an integer value followed by either the "'" char
                                   or the "H" char (hardened node)
         """
-        if len(path) < 1:
-            raise ValidationError("Cannot parse path from empty string.")
-
-        nodes = path.split("/")  # Should at least make 1 entry in resulting list
-        if nodes[0] not in BASE_NODE_IDENTIFIERS:
-            raise ValidationError(f'Path is not valid: "{path}". Must start with "m"')
-
-        decoded_path = []
-        for _idx, node in enumerate(nodes[1:]):  # We don't need the root node 'm'
-            try:
-                decoded_path.append(Node.decode(node))
-            except ValidationError as err:
-                raise ValidationError(
-                    f'Path "{path}" is not valid. Issue with node "{node}": {err}'
-                ) from err
-
-        self._path = decoded_path
+        if not path:
+            raise ValidationError("Path cannot be empty")
+            
+        components = path.split('/')
+        if components[0] not in BASE_NODE_IDENTIFIERS:
+            raise ValidationError(f"Path must start with {BASE_NODE_IDENTIFIERS}")
+            
+        self.nodes = []
+        for component in components[1:]:
+            self.nodes.append(Node.decode(component))
 
     def __repr__(self) -> str:
-        return f'{self.__class__.__name__}(path="{self.encode()}")'
+        return f"HDPath('{self.encode()}')"
 
     def encode(self) -> str:
         """
         Encodes this class to a string (reversing the decoding in the constructor).
         """
-        encoded_path = ("m",) + tuple(node.encode() for node in self._path)
-        return "/".join(encoded_path)
+        return "m/" + "/".join(node.encode() for node in self.nodes)
 
     def derive(self, seed: bytes) -> bytes:
         """
@@ -245,9 +237,16 @@ class HDPath:
         the key that is returned is the child key at the end of derivation process (and
         the chain code is discarded)
         """
-        main_node = hmac_sha512(b"Bitcoin seed", seed)
-        key = main_node[:32]
-        chain_code = main_node[32:]
-        for node in self._path:
+        if len(seed) < 32:
+            raise ValidationError("Seed must be at least 32 bytes")
+            
+        # Initial key and chain code from seed
+        I = hmac_sha512(b"Bitcoin seed", seed)
+        key = I[:32]
+        chain_code = I[32:]
+        
+        # Derive through each node in path
+        for node in self.nodes:
             key, chain_code = derive_child_key(key, chain_code, node)
+            
         return key
