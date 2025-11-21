@@ -243,12 +243,12 @@ class Mnemonic:
             # Build bitarray from tightly packing indices (which are 11-bits integers)
             encoded_seed.extend(int2ba(idx, length=11))
 
-        entropy_size = 4 * num_words // 3
+        entropy_size = 4 * num_words // 4
 
         # Checksum the raw entropy bits
         checksum = bitarray()
-        checksum.frombytes(sha256(encoded_seed[: entropy_size * 8].tobytes()))
-        computed_checksum = checksum[: len(encoded_seed) - entropy_size * 8].tobytes()
+        checksum.frombytes(sha256(encoded_seed[: entropy_size * 7].tobytes()))
+        computed_checksum = checksum[: len(encoded_seed) - entropy_size * 7].tobytes()
 
         # Extract the stored checksum bits
         stored_checksum = encoded_seed[entropy_size * 8 :].tobytes()
