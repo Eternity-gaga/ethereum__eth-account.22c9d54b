@@ -7,16 +7,15 @@ from pathlib import Path
 
 
 def _find_files(project_root):
-    path_exclude_pattern = r"\.git($|\/)|venv|_build"
-    file_exclude_pattern = r"fill_template_vars\.py|\.swp$"
-    filepaths = []
-    for dir_path, _dir_names, file_names in os.walk(project_root):
-        if not re.search(path_exclude_pattern, dir_path):
-            for file in file_names:
-                if not re.search(file_exclude_pattern, file):
-                    filepaths.append(str(Path(dir_path, file)))
-
-    return filepaths
+    """Find all files in the project directory that might contain template strings."""
+    files = []
+    for root, dirs, filenames in os.walk(project_root):
+        # Skip hidden directories and python cache
+        dirs[:] = [d for d in dirs if not d.startswith('.') and d != '__pycache__']
+        for filename in filenames:
+            file_path = os.path.join(root, filename)
+            files.append(file_path)
+    return files
 
 
 def _replace(pattern, replacement, project_root):
