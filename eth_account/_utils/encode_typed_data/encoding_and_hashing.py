@@ -204,13 +204,10 @@ def encode_data(
     return bytes(encode(encoded_types, encoded_values))
 
 
-def hash_struct(
-    type_: str,
-    types: Dict[str, List[Dict[str, str]]],
-    data: Dict[str, Any],
-) -> bytes:
-    encoded = encode_data(type_, types, data)
-    return bytes(keccak(encoded))
+def hash_struct(type_: str, types: Dict[str, List[Dict[str, str]]], data:
+    Dict[str, Any]) ->bytes:
+    """TODO: Implement this function"""
+    return bytes(keccak(encode_data(type_, types, data)))
 
 
 def hash_eip712_message(
