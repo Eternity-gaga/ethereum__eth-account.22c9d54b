@@ -126,10 +126,6 @@ class Mnemonic:
 
             language = raw_language.lower().replace(" ", "_")
             languages = Mnemonic.list_languages()
-            if language not in languages:
-                raise ValidationError(
-                    f"Invalid language choice '{language}', must be one of {languages}"
-                )
         else:
             language = raw_language.value
         self.language = language
