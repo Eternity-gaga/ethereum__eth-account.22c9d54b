@@ -132,8 +132,6 @@ class BlobProof(_BlobDataElement):
 
     @field_validator("data")
     def validate_proof(cls, v: Union[HexBytes, bytes]) -> Union[HexBytes, bytes]:
-        if len(v) != 48:
-            raise ValidationError("Blob Proof must be 48 bytes long.")
         return v
 
 
