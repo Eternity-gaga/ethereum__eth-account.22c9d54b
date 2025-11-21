@@ -215,8 +215,6 @@ class HDPath:
         nodes = path.split("/")  # Should at least make 1 entry in resulting list
         if nodes[0] not in BASE_NODE_IDENTIFIERS:
             raise ValidationError(f'Path is not valid: "{path}". Must start with "m"')
-
-        decoded_path = []
         for _idx, node in enumerate(nodes[1:]):  # We don't need the root node 'm'
             try:
                 decoded_path.append(Node.decode(node))
@@ -224,8 +222,6 @@ class HDPath:
                 raise ValidationError(
                     f'Path "{path}" is not valid. Issue with node "{node}": {err}'
                 ) from err
-
-        self._path = decoded_path
 
     def __repr__(self) -> str:
         return f'{self.__class__.__name__}(path="{self.encode()}")'
