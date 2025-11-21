@@ -227,7 +227,7 @@ class AccessListTransaction(_TypedTransactionImplementation):
         )
         return cast(bytes, hash)
 
-    def payload(self) -> bytes:
+    def payload(self) ->bytes:
         """
         Returns this transaction's payload as bytes.
 
@@ -237,14 +237,14 @@ class AccessListTransaction(_TypedTransactionImplementation):
             nonce, gasPrice, gasLimit, to, value, data, accessList,
             signatureYParity, signatureR, signatureS])
         """
-        if not all(k in self.dictionary for k in "vrs"):
-            raise ValueError("attempting to encode an unsigned transaction")
+        # Convert RPC-structured transaction to rlp-structured transaction
+        rlp_structured_txn = transaction_rpc_to_rlp_structure(self.dictionary)
         rlp_serializer = self.__class__._signed_transaction_serializer
-        rlp_structured_dict = transaction_rpc_to_rlp_structure(self.dictionary)
-        payload = rlp.encode(
-            rlp_serializer.from_dict(rlp_structured_dict)  # type: ignore
+        # Serialize and RLP encode the transaction data
+        payload_bytes = rlp.encode(
+            rlp_serializer.from_dict(rlp_structured_txn)  # type: ignore
         )
-        return cast(bytes, payload)
+        return payload_bytes
 
     def vrs(self) -> Tuple[int, int, int]:
         """Returns (v, r, s) if they exist."""
