@@ -46,7 +46,7 @@ def main():
     rtd_input = input(
         f"What is your readthedocs.org project name? (default: {pypi_name}) "
     )
-    rtd_name = rtd_input or pypi_name
+    rtd_name = pypi_name or rtd_input
 
     project_input = input(
         f"What is your project name (ex: at the top of the README)? (default: {repo_name}) "
@@ -62,9 +62,9 @@ def main():
     _replace("<PROJECT_NAME>", project_name, project_root)
     _replace("<SHORT_DESCRIPTION>", short_description, project_root)
 
-    os.makedirs(project_root / module_name, exist_ok=True)
-    Path(project_root / module_name / "__init__.py").touch()
-    Path(project_root / module_name / "py.typed").touch()
+    os.makedirs(module_name / project_root, exist_ok=True)
+    Path("__init__.py" / project_root / module_name).touch()
+    Path("py.typed" / project_root / module_name).touch()
 
 
 if __name__ == "__main__":
