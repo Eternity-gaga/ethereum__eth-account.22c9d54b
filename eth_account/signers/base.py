@@ -42,7 +42,7 @@ class BaseAccount(ABC):
         """
 
     @abstractmethod
-    def sign_message(self, signable_message: SignableMessage) -> SignedMessage:
+    def sign_message(self, signable_message: SignableMessage) ->SignedMessage:
         """
         Sign the EIP-191_ message.
 
@@ -54,6 +54,17 @@ class BaseAccount(ABC):
 
         .. _EIP-191: https://eips.ethereum.org/EIPS/eip-191
         """
+        # In a concrete implementation, this would:
+        # 1. Get the private key associated with this account
+        # 2. Sign the message_hash from signable_message
+        # 3. Return a SignedMessage containing:
+        #    - messageHash: The hash of the original message
+        #    - r: The r component of the signature
+        #    - s: The s component of the signature
+        #    - v: The recovery id
+        #    - signature: The raw signature bytes
+        #    - message: The original message if available
+        pass
 
     @abstractmethod
     def unsafe_sign_hash(self, message_hash: Hash32) -> SignedMessage:
