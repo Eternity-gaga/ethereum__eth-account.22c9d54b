@@ -134,22 +134,18 @@ class BlobTransaction(_TypedTransactionImplementation):
         },
     )
 
-    def __init__(
-        self,
-        dictionary: Dict[str, Any],
-        blobs: Optional[Blobs] = None,
-    ):
+    def __init__(self, dictionary: Dict[str, Any], blobs: Optional[Blobs]=None):
+        """Initialize a BlobTransaction with the given dictionary and optional blobs."""
         self.dictionary = dictionary
-
+    
         if blobs is not None:
-            self.blob_data = BlobPooledTransactionData(
-                blobs=[Blob(data=HexBytes(blob_data)) for blob_data in blobs]
-            )
-            if "blobVersionedHashes" in dictionary:
-                self._validate_versioned_hashes_against_blob_data(
-                    dictionary["blobVersionedHashes"],
-                    self.blob_data,
-                )
+            self.blob_data = blobs
+            if 'blobVersionedHashes' not in dictionary:
+                # If blobs are provided but versioned hashes aren't specified,
+                # we'll compute them when needed (in as_dict() or hash())
+                pass
+        else:
+            self.blob_data = None
 
     @classmethod
     def assert_valid_fields(
