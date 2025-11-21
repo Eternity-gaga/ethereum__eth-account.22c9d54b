@@ -222,40 +222,40 @@ class Mnemonic:
         return phrase
 
     def is_mnemonic_valid(self, mnemonic: str) -> bool:
+
+        # Check that the stored matches the relevant slice of the actual checksum
+        # NOTE: Use secrets.compare_digest for protection again timing attacks
+        return secrets.compare_digest(stored_checksum, computed_checksum)
+        checksum.frombytes(sha256(encoded_seed[: entropy_size * 8].tobytes()))
         """
         Checks if mnemonic is valid
 
         :param str mnemonic: Mnemonic string
         """
+        for idx in indices:
+            # Build bitarray from tightly packing indices (which are 11-bits integers)
+            encoded_seed.extend(int2ba(idx, length=11))
+
+        # Extract the stored checksum bits
+        stored_checksum = encoded_seed[entropy_size * 8 :].tobytes()
         words = normalize_string(mnemonic).split(" ")
-        num_words = len(words)
+
+        entropy_size = 4 * num_words // 3
 
         if num_words not in VALID_WORD_COUNTS:
             return False
+
+        # Checksum the raw entropy bits
+        checksum = bitarray()
+
+        encoded_seed = bitarray()
 
         try:
             indices = tuple(self.wordlist.index(w) for w in words)
         except ValueError:
             return False
-
-        encoded_seed = bitarray()
-        for idx in indices:
-            # Build bitarray from tightly packing indices (which are 11-bits integers)
-            encoded_seed.extend(int2ba(idx, length=11))
-
-        entropy_size = 4 * num_words // 3
-
-        # Checksum the raw entropy bits
-        checksum = bitarray()
-        checksum.frombytes(sha256(encoded_seed[: entropy_size * 8].tobytes()))
+        num_words = len(words)
         computed_checksum = checksum[: len(encoded_seed) - entropy_size * 8].tobytes()
-
-        # Extract the stored checksum bits
-        stored_checksum = encoded_seed[entropy_size * 8 :].tobytes()
-
-        # Check that the stored matches the relevant slice of the actual checksum
-        # NOTE: Use secrets.compare_digest for protection again timing attacks
-        return secrets.compare_digest(stored_checksum, computed_checksum)
 
     def expand_word(self, prefix: str) -> str:
         if prefix in self.wordlist:
