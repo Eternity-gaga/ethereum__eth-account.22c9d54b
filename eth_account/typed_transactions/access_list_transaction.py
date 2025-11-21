@@ -120,29 +120,33 @@ class AccessListTransaction(_TypedTransactionImplementation):
 
     @classmethod
     def assert_valid_fields(cls, dictionary: Dict[str, Any]) -> None:
-        transaction_valid_values = merge(
-            LEGACY_TRANSACTION_VALID_VALUES,
-            {
-                "type": is_int_or_prefixed_hexstr,
-                "accessList": is_rpc_structured_access_list,
-            },
-        )
-
-        if "v" in dictionary and dictionary["v"] == 0:
-            # This is insane logic that is required because the way we evaluate
-            # correct types is in the `if not all()` branch below, and 0 obviously
-            # maps to the int(0), which maps to False... This was not an issue in
-            # non-typed transaction because v=0, couldn't exist with the chain offset.
-            dictionary["v"] = "0x0"
-        valid_fields = apply_formatters_to_dict(
-            transaction_valid_values,
-            dictionary,
-        )  # type: Dict[str, Any]
-        if not all(valid_fields.values()):
-            invalid = {
-                key: dictionary[key] for key, valid in valid_fields.items() if not valid
-            }
-            raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
+        """Validates that the dictionary contains all required fields with proper types for an AccessListTransaction."""
+        required_fields = {
+            "chainId": is_int_or_prefixed_hexstr,
+            "nonce": is_int_or_prefixed_hexstr,
+            "gasPrice": is_int_or_prefixed_hexstr,
+            "gas": is_int_or_prefixed_hexstr,
+            "to": lambda x: isinstance(x, (str, bytes, int)) or x == b"",
+            "value": is_int_or_prefixed_hexstr,
+            "data": lambda x: isinstance(x, (str, bytes)),
+            "accessList": is_rpc_structured_access_list,
+        }
+    
+        # Check all required fields are present
+        missing_fields = [field for field in required_fields if field not in dictionary]
+        if missing_fields:
+            raise ValueError(f"Missing required fields: {missing_fields}")
+    
+        # Validate each field's type/value
+        for field, validator in required_fields.items():
+            if not validator(dictionary[field]):
+                raise ValueError(f"Invalid value for field {field}: {dictionary[field]}")
+    
+        # Check transaction type if present
+        if "type" in dictionary and dictionary["type"] != cls.transaction_type:
+            raise ValueError(
+                f"Invalid transaction type. Expected {cls.transaction_type}, got {dictionary['type']}"
+            )
 
     @classmethod
     def from_dict(
