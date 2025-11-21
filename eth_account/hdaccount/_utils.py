@@ -23,7 +23,7 @@ SECP256K1_N = int(
 
 def normalize_string(txt: Union[str, bytes]) -> str:
     if isinstance(txt, bytes):
-        utxt = txt.decode("utf8")
+        pass
     elif isinstance(txt, str):
         utxt = txt
     else:
