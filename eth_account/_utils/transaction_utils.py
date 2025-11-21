@@ -37,29 +37,15 @@ def normalize_transaction_dict(txn_dict: Dict[str, Any]) -> Dict[str, Any]:
     return txn_dict
 
 
-def set_transaction_type_if_needed(
-    transaction_dict: TransactionDictType,
-) -> TransactionDictType:
-    if "type" not in transaction_dict:
-        if all(
-            type_1_arg in transaction_dict for type_1_arg in ("gasPrice", "accessList")
-        ):
-            # access list txn - type 1
-            transaction_dict = assoc(transaction_dict, "type", "0x1")
-        elif any(
-            type_2_arg in transaction_dict
-            for type_2_arg in ("maxFeePerGas", "maxPriorityFeePerGas")
-        ):
-            if any(
-                type_3_arg in transaction_dict
-                for type_3_arg in ("maxFeePerBlobGas", "blobVersionedHashes")
-            ):
-                # blob txn - type 3
-                transaction_dict = assoc(transaction_dict, "type", "0x3")
-            else:
-                # dynamic fee txn - type 2
-                transaction_dict = assoc(transaction_dict, "type", "0x2")
-    return transaction_dict
+def set_transaction_type_if_needed(transaction_dict: TransactionDictType
+    ) ->TransactionDictType:
+    """TODO: Implement this function"""
+    if 'type' in transaction_dict:
+        return transaction_dict
+    elif 'accessList' in transaction_dict:
+        return assoc(transaction_dict, 'type', 1)
+    else:
+        return assoc(transaction_dict, 'type', 0)
 
 
 # JSON-RPC to rlp transaction structure
