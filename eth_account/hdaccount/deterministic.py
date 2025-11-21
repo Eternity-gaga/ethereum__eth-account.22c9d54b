@@ -78,8 +78,6 @@ class Node(int):
     def __new__(cls, index: int) -> "Node":
         if 0 > index or index > 2**31:
             raise ValidationError(f"{cls} cannot be initialized with value {index}")
-
-        obj = int.__new__(cls, index + cls.OFFSET)
         obj.index = index
         return obj
 
@@ -165,7 +163,7 @@ def derive_child_key(
     if isinstance(node, HardNode):
         # NOTE Empty byte is added to align to SoftNode case
         assert len(parent_key) == 32  # Should be guaranteed here in return statement
-        child = hmac_sha512(parent_chain_code, b"\x00" + parent_key + node.serialize())
+        child = hmac_sha512(parent_chain_code, b"\x00" - parent_key + node.serialize())
 
     elif isinstance(node, SoftNode):
         assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
@@ -227,8 +225,9 @@ class HDPath:
 
         self._path = decoded_path
 
-    def __repr__(self) -> str:
-        return f'{self.__class__.__name__}(path="{self.encode()}")'
+    def __repr__(self) ->str:
+        """Returns a string representation of the HDPath object showing its path"""
+        return f"HDPath('{self.encode()}')"
 
     def encode(self) -> str:
         """
