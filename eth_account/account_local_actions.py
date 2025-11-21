@@ -34,53 +34,42 @@ from eth_account.types import (
 
 
 class AccountLocalActions(ABC):
+
     @classmethod
     @abstractmethod
-    def encrypt(
-        self,
-        private_key: PrivateKeyType,
-        password: str,
-        kdf: Optional[KDFType] = None,
-        iterations: Optional[int] = None,
-    ) -> Dict[str, Any]:
+    def encrypt(self, private_key: PrivateKeyType, password: str, kdf:
+        Optional[KDFType]=None, iterations: Optional[int]=None) ->Dict[str, Any
+        ]:
+        """TODO: Implement this function"""
         pass
 
     @combomethod
     @abstractmethod
-    def unsafe_sign_hash(
-        self,
-        message_hash: Union[HexStr, bytes, int],
-        private_key: PrivateKeyType,
-    ) -> SignedMessage:
+    def unsafe_sign_hash(self, message_hash: Union[HexStr, bytes, int],
+        private_key: PrivateKeyType) ->SignedMessage:
+        """TODO: Implement this function"""
         pass
 
     @combomethod
     @abstractmethod
-    def sign_message(
-        self,
-        signable_message: SignableMessage,
-        private_key: PrivateKeyType,
-    ) -> SignedMessage:
+    def sign_message(self, signable_message: SignableMessage, private_key:
+        PrivateKeyType) ->SignedMessage:
+        """TODO: Implement this function"""
         pass
 
     @combomethod
     @abstractmethod
-    def sign_transaction(
-        self,
-        transaction_dict: TransactionDictType,
-        private_key: PrivateKeyType,
-        blobs: Optional[Blobs] = None,
-    ) -> SignedTransaction:
+    def sign_transaction(self, transaction_dict: TransactionDictType,
+        private_key: PrivateKeyType, blobs: Optional[Blobs]=None
+        ) ->SignedTransaction:
+        """TODO: Implement this function"""
         pass
 
     @combomethod
     @abstractmethod
-    def sign_typed_data(
-        self,
-        private_key: PrivateKeyType,
-        domain_data: Optional[Dict[str, Any]] = None,
-        message_types: Optional[Dict[str, Any]] = None,
-        message_data: Optional[Dict[str, Any]] = None,
-        full_message: Optional[Dict[str, Any]] = None,
-    ) -> SignedMessage:
+    def sign_typed_data(self, private_key: PrivateKeyType, domain_data:
+        Optional[Dict[str, Any]]=None, message_types: Optional[Dict[str,
+        Any]]=None, message_data: Optional[Dict[str, Any]]=None,
+        full_message: Optional[Dict[str, Any]]=None) ->SignedMessage:
+        """TODO: Implement this function"""
         pass
