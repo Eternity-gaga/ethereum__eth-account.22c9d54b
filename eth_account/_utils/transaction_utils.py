@@ -107,11 +107,18 @@ def transaction_rlp_to_rpc_structure(dictionary: Dict[str, Any]) -> Dict[str, An
     return dictionary
 
 
-def _access_list_rlp_to_rpc_structure(
-    access_list: RLPStructuredAccessList,
-) -> AccessList:
+def _access_list_rlp_to_rpc_structure(access_list: RLPStructuredAccessList
+    ) ->AccessList:
+    """TODO: Implement this function"""
     if not is_rlp_structured_access_list(access_list):
-        raise ValueError("provided object not formatted as rlp-structured access list")
+        raise ValueError(
+            "provided object not formatted as RLP-structured access list"
+        )
 
-    # build a dictionary with appropriate keys for each tuple
-    return tuple({"address": t[0], "storageKeys": t[1]} for t in access_list)
+    return [
+        {
+            "address": address,
+            "storageKeys": list(storage_keys),
+        }
+        for address, storage_keys in access_list
+    ]
