@@ -274,8 +274,8 @@ class Account(AccountLocalActions):
         )
 
     @combomethod
-    def from_key(self, private_key: PrivateKeyType) -> LocalAccount:
-        r"""
+    def from_key(self, private_key: PrivateKeyType) ->LocalAccount:
+        """
         Returns a convenient object for working with the given private key.
 
         :param private_key: The raw private key
