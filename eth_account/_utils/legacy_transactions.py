@@ -57,11 +57,8 @@ UNSIGNED_TRANSACTION_FIELDS = (
 
 
 class Transaction(HashableRLP):
-    fields = UNSIGNED_TRANSACTION_FIELDS + (
-        ("v", big_endian_int),
-        ("r", big_endian_int),
-        ("s", big_endian_int),
-    )
+    fields = UNSIGNED_TRANSACTION_FIELDS + (('v', big_endian_int), ('r',
+        big_endian_int), ('s', big_endian_int))
 
 
 class UnsignedTransaction(HashableRLP):
@@ -173,18 +170,14 @@ def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
 def chain_id_to_v(transaction_dict: TransactionDictType) -> Dict[str, Any]:
     # See EIP 155
     chain_id = transaction_dict.pop("chainId")
-    if chain_id is None:
-        return transaction_dict
-    else:
-        return dict(transaction_dict, v=chain_id, r=0, s=0)
 
 
 # type ignored because curry doesn't preserve typing
 @curry  # type: ignore[misc]
-def fill_transaction_defaults(
-    transaction_dict: TransactionDictType,
-) -> TransactionDictType:
-    return cast(TransactionDictType, merge(TRANSACTION_DEFAULTS, transaction_dict))
+def fill_transaction_defaults(transaction_dict: TransactionDictType
+    ) ->TransactionDictType:
+    """Fill any missing fields in the transaction dictionary with default values."""
+    return merge(TRANSACTION_DEFAULTS, transaction_dict)
 
 
 ChainAwareUnsignedTransaction = Transaction

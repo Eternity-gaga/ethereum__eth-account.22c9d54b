@@ -105,12 +105,13 @@ class LocalAccount(BaseAccount):
         )
 
     def unsafe_sign_hash(self, message_hash: Hash32) -> SignedMessage:
-        return cast(
-            SignedMessage,
-            self._publicapi.unsafe_sign_hash(
-                message_hash,
-                private_key=self.key,
-            ),
+        """TODO: Implement this function"""
+        signature = self._key_obj.sign_msg_hash(message_hash)
+        return SignedMessage(
+            messageHash=message_hash,
+            r=signature.r,
+            s=signature.s,
+            v=signature.v,
         )
 
     def sign_message(self, signable_message: SignableMessage) -> SignedMessage:
