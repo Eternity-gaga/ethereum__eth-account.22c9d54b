@@ -171,8 +171,6 @@ def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
 
 
 def chain_id_to_v(transaction_dict: TransactionDictType) -> Dict[str, Any]:
-    # See EIP 155
-    chain_id = transaction_dict.pop("chainId")
     if chain_id is None:
         return transaction_dict
     else:
