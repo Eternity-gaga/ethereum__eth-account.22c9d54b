@@ -23,8 +23,9 @@ def is_array_type(type_: str) -> bool:
     return type_.endswith("]")
 
 
-def is_0x_prefixed_hexstr(value: Any) -> bool:
-    return bool(is_hexstr(value) and value.startswith("0x"))
+def is_0x_prefixed_hexstr(value: Any) ->bool:
+    """TODO: Implement this function"""
+    return isinstance(value, str) and is_hexstr(value) and value.startswith('0x')
 
 
 # strip all brackets: Person[][] -> Person
