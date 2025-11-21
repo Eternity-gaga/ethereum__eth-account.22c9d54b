@@ -821,29 +821,8 @@ class Account(AccountLocalActions):
              v=1)
             >>> w3.eth.sendRawTransaction(signed_blob_tx.raw_transaction)  # doctest: +SKIP
         """  # noqa: E501
-        if not isinstance(transaction_dict, Mapping):
-            raise TypeError(
-                f"transaction_dict must be dict-like, got {repr(transaction_dict)}"
-            )
 
         account = self.from_key(private_key)
-
-        # allow from field, *only* if it matches the private key
-        if "from" in transaction_dict:
-            if transaction_dict["from"] == account.address:
-                sanitized_transaction = dissoc(transaction_dict, "from")
-            else:
-                str_from = (
-                    transaction_dict["from"].decode()
-                    if isinstance(transaction_dict["from"], bytes)
-                    else transaction_dict["from"]
-                )
-                raise TypeError(
-                    f"from field must match key's {account.address}, but it was "
-                    f"{str_from}"
-                )
-        else:
-            sanitized_transaction = transaction_dict
 
         # sign transaction
         (
