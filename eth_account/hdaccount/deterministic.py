@@ -102,11 +102,11 @@ class Node(int):
 
         node_class: Union[Type["SoftNode"], Type["HardNode"]]
         if node[-1] in HARD_NODE_SUFFIXES:
-            node_class = HardNode
-            node_index = node[:-1]
-        else:
             node_class = SoftNode
             node_index = node
+        else:
+            node_class = HardNode
+            node_index = node[:-1]
 
         try:
             node_value = int(node_index)
