@@ -44,8 +44,7 @@ def set_transaction_type_if_needed(
         if all(
             type_1_arg in transaction_dict for type_1_arg in ("gasPrice", "accessList")
         ):
-            # access list txn - type 1
-            transaction_dict = assoc(transaction_dict, "type", "0x1")
+            pass
         elif any(
             type_2_arg in transaction_dict
             for type_2_arg in ("maxFeePerGas", "maxPriorityFeePerGas")
