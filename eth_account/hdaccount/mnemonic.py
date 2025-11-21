@@ -164,14 +164,6 @@ class Mnemonic:
         if len(matching_languages) < 1:
             raise ValidationError(f"Language not detected for word(s): {raw_mnemonic}")
 
-        # If both chinese simplified and chinese traditional match (because one is a
-        # subset of the other) then return simplified. This doesn't hold for
-        # other languages.
-        if len(matching_languages) == 2 and all(
-            "chinese" in lang for lang in matching_languages
-        ):
-            return Language.CHINESE_SIMPLIFIED
-
         # Because certain wordlists share some similar words, if we detect multiple
         # languages that the provided mnemonic word(s) could be valid in, we have
         # to throw
