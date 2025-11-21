@@ -201,8 +201,7 @@ class BlobTransaction(_TypedTransactionImplementation):
                 zip(
                     (
                         entry[0]
-                        for entry in cls.unsigned_transaction_fields
-                        + cls.signature_fields
+                        for entry in cls.unsigned_transaction_fields + cls.signature_fields
                     ),
                     dictionary["tx_payload_body"],
                 )
