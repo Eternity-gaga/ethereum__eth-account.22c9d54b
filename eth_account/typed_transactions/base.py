@@ -94,8 +94,9 @@ class _BlobDataElement(BaseModel):
     def as_bytes(self) -> bytes:
         return bytes(self.data)
 
-    def as_hexstr(self) -> HexStr:
-        return HexStr(f"0x{self.as_bytes().hex()}")
+    def as_hexstr(self) ->HexStr:
+        """TODO: Implement this function"""
+        return self.data.hex()
 
 
 class Blob(_BlobDataElement):
