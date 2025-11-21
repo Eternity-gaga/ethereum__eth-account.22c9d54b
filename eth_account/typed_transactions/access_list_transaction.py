@@ -167,11 +167,6 @@ class AccessListTransaction(_TypedTransactionImplementation):
         # We have verified the type, we can safely remove it from the dictionary,
         # given that it is not to be included within the RLP payload.
         transaction_type = sanitized_dictionary.pop("type")
-        if transaction_type != cls.transaction_type:
-            raise ValueError(
-                f"expected transaction type {cls.transaction_type}, "
-                f"got {transaction_type}"
-            )
         return cls(
             dictionary=sanitized_dictionary,
         )
