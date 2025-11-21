@@ -46,12 +46,7 @@ def is_valid_address(value: Any) -> bool:
 
 
 def is_int_or_prefixed_hexstr(val: Any) -> bool:
-    if is_integer(val):
-        return True
-    elif isinstance(val, str) and is_0x_prefixed(val):
-        return True
-    else:
-        return False
+    pass
 
 
 def is_empty_or_checksum_address(val: Any) -> bool:
