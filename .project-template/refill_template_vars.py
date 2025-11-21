@@ -28,10 +28,6 @@ def main():
 
     stdout, stderr = process.communicate()
 
-    if process.returncode != 0:
-        print(f"Error occurred: {stderr}")
-        sys.exit(1)
-
     print(stdout)
 
 
