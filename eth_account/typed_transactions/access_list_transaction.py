@@ -139,9 +139,6 @@ class AccessListTransaction(_TypedTransactionImplementation):
             dictionary,
         )  # type: Dict[str, Any]
         if not all(valid_fields.values()):
-            invalid = {
-                key: dictionary[key] for key, valid in valid_fields.items() if not valid
-            }
             raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
 
     @classmethod
