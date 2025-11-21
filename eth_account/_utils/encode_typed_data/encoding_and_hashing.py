@@ -164,8 +164,6 @@ def find_type_dependencies(
 
 
 def encode_type(type_: str, types: Dict[str, List[Dict[str, str]]]) -> str:
-    result = ""
-    unsorted_deps = find_type_dependencies(type_, types)
     if type_ in unsorted_deps:
         unsorted_deps.remove(type_)
 
@@ -173,8 +171,6 @@ def encode_type(type_: str, types: Dict[str, List[Dict[str, str]]]) -> str:
     for type_ in deps:
         children_list = []
         for child in types[type_]:
-            child_type = child["type"]
-            child_name = child["name"]
             children_list.append(f"{child_type} {child_name}")
 
         result += f"{type_}({','.join(children_list)})"
