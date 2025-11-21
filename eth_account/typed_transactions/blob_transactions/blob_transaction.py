@@ -377,15 +377,27 @@ class BlobTransaction(_TypedTransactionImplementation):
         return (self.dictionary["v"], self.dictionary["r"], self.dictionary["s"])
 
     @staticmethod
-    def _validate_versioned_hashes_against_blob_data(
-        blob_versioned_hashes: List[bytes],
-        blob_data: BlobPooledTransactionData,
-    ) -> None:
-        diff = set(blob_versioned_hashes).difference(
-            {versioned_hash.data for versioned_hash in blob_data.versioned_hashes}
-        )
-        if diff:
+    def _validate_versioned_hashes_against_blob_data(blob_versioned_hashes:
+        List[bytes], blob_data: BlobPooledTransactionData) ->None:
+        """Validates that the provided versioned hashes match the computed versioned hashes
+        from the blob data.
+    
+        Raises:
+            ValidationError: If the number of hashes doesn't match or any hash is incorrect
+        """
+        if len(blob_versioned_hashes) != len(blob_data.versioned_hashes):
             raise ValidationError(
-                "`blobVersionedHashes` value defined in transaction does not match "
-                f"versioned hashes computed from blobs.\n    diff: {diff}"
+                f"Number of versioned hashes ({len(blob_versioned_hashes)}) "
+                f"does not match number of blobs ({len(blob_data.versioned_hashes)})"
             )
+    
+        for i, (provided_hash, computed_hash) in enumerate(zip(
+            blob_versioned_hashes,
+            [vh.data for vh in blob_data.versioned_hashes]
+        )):
+            if provided_hash != computed_hash:
+                raise ValidationError(
+                    f"Versioned hash mismatch at index {i}: "
+                    f"provided {provided_hash.hex()}, "
+                    f"computed {computed_hash.hex()}"
+                )
