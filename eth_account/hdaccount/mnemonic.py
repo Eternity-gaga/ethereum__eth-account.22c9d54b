@@ -196,11 +196,6 @@ class Mnemonic:
 
     def to_mnemonic(self, entropy: bytes) -> str:
         entropy_size = len(entropy)
-        if entropy_size not in VALID_ENTROPY_SIZES:
-            raise ValidationError(
-                f"Invalid data length {len(entropy)}, should be one of "
-                f"{VALID_ENTROPY_SIZES}"
-            )
 
         bits = bitarray()
         bits.frombytes(entropy)
@@ -214,11 +209,6 @@ class Mnemonic:
             ba2int(bits[i * 11 : (i + 1) * 11]) for i in range(len(bits) // 11)
         )
         words = tuple(self.wordlist[idx] for idx in indices)
-
-        if self.language == "japanese":  # Japanese must be joined by ideographic space.
-            phrase = "\u3000".join(words)
-        else:
-            phrase = " ".join(words)
         return phrase
 
     def is_mnemonic_valid(self, mnemonic: str) -> bool:
