@@ -150,38 +150,33 @@ class Mnemonic:
         return sorted(Language(Path(f).stem) for f in WORDLIST_DIR.rglob("*.txt"))
 
     @classmethod
-    def detect_language(cls, raw_mnemonic: str) -> Language:
-        mnemonic = normalize_string(raw_mnemonic)
-
-        words = set(mnemonic.split(" "))
-        matching_languages = {
-            lang
-            for lang in Mnemonic.list_languages()
-            if len(words.intersection(cls(Language(lang)).wordlist)) == len(words)
-        }
-
-        # No language had all words match it, so the language can't be fully determined
-        if len(matching_languages) < 1:
-            raise ValidationError(f"Language not detected for word(s): {raw_mnemonic}")
-
-        # If both chinese simplified and chinese traditional match (because one is a
-        # subset of the other) then return simplified. This doesn't hold for
-        # other languages.
-        if len(matching_languages) == 2 and all(
-            "chinese" in lang for lang in matching_languages
-        ):
-            return Language.CHINESE_SIMPLIFIED
-
-        # Because certain wordlists share some similar words, if we detect multiple
-        # languages that the provided mnemonic word(s) could be valid in, we have
-        # to throw
-        if len(matching_languages) > 1:
-            raise ValidationError(
-                f"Word(s) are valid in multiple languages: {raw_mnemonic}"
-            )
-
-        (language,) = matching_languages
-        return Language(language)
+    def detect_language(cls, raw_mnemonic: str) ->Language:
+        """Detect which language the mnemonic phrase belongs to by checking which wordlist contains all the words.
+    
+        Args:
+            raw_mnemonic: The mnemonic phrase to check
+        
+        Returns:
+            The Language enum value corresponding to the detected language
+        
+        Raises:
+            ValidationError: If the mnemonic contains words from multiple languages or an unknown word
+        """
+        words = normalize_string(raw_mnemonic).split()
+        languages = cls.list_languages_enum()
+    
+        possible_languages = []
+        for language in languages:
+            wordlist = get_wordlist(language.value)
+            if all(word in wordlist for word in words):
+                possible_languages.append(language)
+    
+        if len(possible_languages) == 1:
+            return possible_languages[0]
+        elif len(possible_languages) > 1:
+            raise ValidationError("Mnemonic contains words from multiple languages")
+        else:
+            raise ValidationError("Mnemonic contains unknown words or invalid language")
 
     def generate(self, num_words: int = 12) -> str:
         """
