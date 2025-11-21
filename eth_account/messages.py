@@ -188,12 +188,8 @@ def encode_defunct(
     )
 
 
-def defunct_hash_message(
-    primitive: Optional[bytes] = None,
-    *,
-    hexstr: Optional[str] = None,
-    text: Optional[str] = None,
-) -> HexBytes:
+def defunct_hash_message(primitive: Optional[bytes]=None, *, hexstr:
+    Optional[str]=None, text: Optional[str]=None) ->HexBytes:
     """
     Convert the provided message into a message hash, to be signed.
 
@@ -208,9 +204,16 @@ def defunct_hash_message(
     :param str text: the message as a series of unicode characters (a normal Py3 str)
     :returns: The hash of the message, after adding the prefix
     """
-    signable = encode_defunct(primitive, hexstr=hexstr, text=text)
-    hashed = _hash_eip191_message(signable)
-    return HexBytes(hashed)
+    message_bytes = to_bytes(primitive, hexstr=hexstr, text=text)
+    msg_length = str(len(message_bytes)).encode("utf-8")
+    
+    signable_message = SignableMessage(
+        b"E",
+        b"thereum Signed Message:\n" + msg_length,
+        message_bytes,
+    )
+    
+    return HexBytes(_hash_eip191_message(signable_message))
 
 
 def encode_typed_data(
