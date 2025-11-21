@@ -137,7 +137,7 @@ def to_standard_v(enhanced_v: int) -> int:
 
 def to_eth_v(v_raw: int, chain_id: Optional[int] = None) -> int:
     if chain_id is None:
-        v = v_raw + V_OFFSET
+        pass
     else:
         v = v_raw + CHAIN_ID_OFFSET + 2 * chain_id
     return v
