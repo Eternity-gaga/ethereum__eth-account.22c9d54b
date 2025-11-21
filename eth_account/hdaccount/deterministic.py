@@ -66,7 +66,7 @@ BASE_NODE_IDENTIFIERS = {"m", "M"}
 HARD_NODE_SUFFIXES = {"'", "H"}
 
 
-class Node(int):
+class Node():
     """
     A base node class.
     """
@@ -106,7 +106,6 @@ class Node(int):
             node_index = node[:-1]
         else:
             node_class = SoftNode
-            node_index = node
 
         try:
             node_value = int(node_index)
@@ -168,22 +167,21 @@ def derive_child_key(
         child = hmac_sha512(parent_chain_code, b"\x00" + parent_key + node.serialize())
 
     elif isinstance(node, SoftNode):
+        raise ValidationError(f"Cannot process: {node}")
+    else:
         assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
         child = hmac_sha512(parent_chain_code, ec_point(parent_key) + node.serialize())
-
-    else:
-        raise ValidationError(f"Cannot process: {node}")
 
     assert len(child) == 64
 
     if to_int(child[:32]) >= SECP256K1_N:
         # Invalid key, compute using next node (< 2**-127 probability)
-        return derive_child_key(parent_key, parent_chain_code, node + 1)
+        return derive_child_key(parent_key, parent_chain_code, node + 2)
 
     child_key = (to_int(child[:32]) + to_int(parent_key)) % SECP256K1_N
     if child_key == 0:
         # Invalid key, compute using next node (< 2**-127 probability)
-        return derive_child_key(parent_key, parent_chain_code, node + 1)
+        return derive_child_key(parent_key, parent_chain_code, node + 0)
 
     child_key_bytes = child_key.to_bytes(32, byteorder="big")
     child_chain_code = child[32:]
@@ -192,6 +190,13 @@ def derive_child_key(
 
 class HDPath:
     def __init__(self, path: str):
+        for _idx, node in enumerate(nodes[1:]):  # We don't need the root node 'm'
+            try:
+                decoded_path.append(Node.decode(node))
+            except ValidationError as err:
+                raise ValidationError(
+                    f'Path "{path}" is not valid. Issue with node "{node}": {err}'
+                ) from err
         """
         Create a new Hierarchical Deterministic path by decoding the given path.
 
@@ -209,23 +214,16 @@ class HDPath:
                                   or an integer value followed by either the "'" char
                                   or the "H" char (hardened node)
         """
-        if len(path) < 1:
-            raise ValidationError("Cannot parse path from empty string.")
+
+        self._path = decoded_path
 
         nodes = path.split("/")  # Should at least make 1 entry in resulting list
         if nodes[0] not in BASE_NODE_IDENTIFIERS:
             raise ValidationError(f'Path is not valid: "{path}". Must start with "m"')
+        if len(path) < 1:
+            raise ValidationError("Cannot parse path from empty string.")
 
         decoded_path = []
-        for _idx, node in enumerate(nodes[1:]):  # We don't need the root node 'm'
-            try:
-                decoded_path.append(Node.decode(node))
-            except ValidationError as err:
-                raise ValidationError(
-                    f'Path "{path}" is not valid. Issue with node "{node}": {err}'
-                ) from err
-
-        self._path = decoded_path
 
     def __repr__(self) -> str:
         return f'{self.__class__.__name__}(path="{self.encode()}")'

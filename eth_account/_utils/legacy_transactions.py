@@ -81,13 +81,6 @@ def serializable_unsigned_transaction_from_dict(
         raise TypeError("Blob data is not supported for legacy transactions.")
 
     assert_valid_fields(transaction_dict)
-    filled_transaction = pipe(
-        transaction_dict,
-        dict,
-        partial(merge, TRANSACTION_DEFAULTS),
-        chain_id_to_v,
-        apply_formatters_to_dict(LEGACY_TRANSACTION_FORMATTERS),
-    )
     if "v" in filled_transaction:
         serializer = Transaction
     else:
@@ -95,28 +88,25 @@ def serializable_unsigned_transaction_from_dict(
     return serializer.from_dict(filled_transaction)
 
 
-def encode_transaction(
-    unsigned_transaction: Union[UnsignedTransaction, TypedTransaction],
-    vrs: Tuple[int, int, int],
-) -> bytes:
-    (v, r, s) = vrs
-    chain_naive_transaction = dissoc(unsigned_transaction.as_dict(), "v", "r", "s")
+def encode_transaction(unsigned_transaction: Union[UnsignedTransaction,
+    TypedTransaction], vrs: Tuple[int, int, int]) -> bytes:
+    """Encode an unsigned transaction with signature components (v, r, s) into a signed transaction"""
     if isinstance(unsigned_transaction, TypedTransaction):
-        # Typed transaction have their own encoding format,
-        # so we must delegate the encoding.
-        chain_naive_transaction["v"] = v
-        chain_naive_transaction["r"] = r
-        chain_naive_transaction["s"] = s
-        blob_data = unsigned_transaction.blob_data
-        signed_typed_transaction = TypedTransaction.from_dict(
-            chain_naive_transaction,
-            blobs=[blob.as_bytes() for blob in blob_data.blobs] if blob_data else None,
+        return unsigned_transaction.encode_with_signature(vrs)
+    else:
+        v, r, s = vrs
+        signed_transaction = Transaction(
+            unsigned_transaction.nonce,
+            unsigned_transaction.gasPrice,
+            unsigned_transaction.gas,
+            unsigned_transaction.to,
+            unsigned_transaction.value,
+            unsigned_transaction.data,
+            v,
+            r,
+            s,
         )
-        return signed_typed_transaction.encode()
-
-    signed_transaction = Transaction(v=v, r=r, s=s, **chain_naive_transaction)
-    # type ignored because pyrlp is not typed
-    return rlp.encode(signed_transaction)  # type: ignore[no-any-return]
+        return rlp.encode(signed_transaction)
 
 
 TRANSACTION_DEFAULTS = {
@@ -171,8 +161,6 @@ def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
 
 
 def chain_id_to_v(transaction_dict: TransactionDictType) -> Dict[str, Any]:
-    # See EIP 155
-    chain_id = transaction_dict.pop("chainId")
     if chain_id is None:
         return transaction_dict
     else:
