@@ -141,7 +141,7 @@ class TypedTransaction:
         """
         return self.transaction.hash()
 
-    def encode(self) -> bytes:
+    def encode(self) ->bytes:
         """
         Encodes this TypedTransaction and returns it as bytes.
 
@@ -151,7 +151,9 @@ class TypedTransaction:
         the EIP-2718 does not prescribe a TransactionPayload format,
         leaving types free to implement their own encoding.
         """
-        return bytes([self.transaction_type]) + self.transaction.payload()
+        transaction_type_bytes = self.transaction_type.to_bytes(1, 'big')
+        payload_bytes = self.transaction.payload()
+        return transaction_type_bytes + payload_bytes
 
     def as_dict(self) -> Dict[str, Any]:
         """Returns this transaction as a dictionary."""
