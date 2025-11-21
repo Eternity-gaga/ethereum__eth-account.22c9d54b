@@ -29,8 +29,8 @@ class SignedTransaction(
         ...
 
     @overload
-    def __getitem__(self, index: slice) -> Tuple[Any, ...]:
-        ...
+    def __getitem__(self, index: slice) ->Tuple[Any, ...]:
+        return super().__getitem__(index)
 
     @overload
     def __getitem__(self, index: str) -> Any:
