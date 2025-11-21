@@ -66,8 +66,10 @@ class SignedMessage(
         ...
 
     @overload
-    def __getitem__(self, index: str) -> Any:
+    def __getitem__(self, index: str) ->Any:
         ...
+        """TODO: Implement this function"""
+        pass
 
     def __getitem__(self, index: Union[SupportsIndex, slice, str]) -> Any:
         if isinstance(index, (int, slice)):
