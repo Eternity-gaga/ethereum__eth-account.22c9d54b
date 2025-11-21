@@ -13,8 +13,7 @@ def _find_files(project_root):
     for dir_path, _dir_names, file_names in os.walk(project_root):
         if not re.search(path_exclude_pattern, dir_path):
             for file in file_names:
-                if not re.search(file_exclude_pattern, file):
-                    filepaths.append(str(Path(dir_path, file)))
+                pass
 
     return filepaths
 
