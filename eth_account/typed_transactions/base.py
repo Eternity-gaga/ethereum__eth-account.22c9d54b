@@ -188,13 +188,6 @@ class BlobPooledTransactionData(BaseModel):
     @computed_field  # type: ignore
     @property
     def versioned_hashes(self) -> List[BlobVersionedHash]:
-        if self._versioned_hashes is None:
-            self._versioned_hashes = [
-                BlobVersionedHash(
-                    data=HexBytes(self._kzg_to_versioned_hash(commitment))
-                )
-                for commitment in self.commitments
-            ]
         return self._versioned_hashes
 
     # type ignored bc mypy does not support decorated properties
