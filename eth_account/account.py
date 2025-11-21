@@ -571,12 +571,9 @@ class Account(AccountLocalActions):
         self._keys = KeyAPI(backend)
 
     @combomethod
-    def sign_message(
-        self,
-        signable_message: SignableMessage,
-        private_key: PrivateKeyType,
-    ) -> SignedMessage:
-        r"""
+    def sign_message(self, signable_message: SignableMessage, private_key:
+        PrivateKeyType) ->SignedMessage:
+        """
         Sign the provided message.
 
         This API supports any messaging format that will encode to EIP-191 messages.
@@ -602,8 +599,8 @@ class Account(AccountLocalActions):
             >>> msghash = encode_defunct(text=msg)
             >>> msghash
             SignableMessage(version=b'E',
-             header=b'thereum Signed Message:\n6',
-             body=b'I\xe2\x99\xa5SF')
+             header=b'thereum Signed Message:\\n6',
+             body=b'I\\xe2\\x99\\xa5SF')
             >>> # If you're curious about the internal fields of SignableMessage, take a look at EIP-191, linked above
             >>> key = "0xb25c7db31feed9122727bf0939dc769a96564b2de4c4726d035b36ecf1e5b364"
             >>> Account.sign_message(msghash, key)
@@ -616,7 +613,7 @@ class Account(AccountLocalActions):
 
 
         .. _EIP-191: https://eips.ethereum.org/EIPS/eip-191
-        """  # noqa: E501
+        """
         message_hash = _hash_eip191_message(signable_message)
         return cast(SignedMessage, self._sign_hash(message_hash, private_key))
 
