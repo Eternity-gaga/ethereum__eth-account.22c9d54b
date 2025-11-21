@@ -78,8 +78,6 @@ class Node(int):
     def __new__(cls, index: int) -> "Node":
         if 0 > index or index > 2**31:
             raise ValidationError(f"{cls} cannot be initialized with value {index}")
-
-        obj = int.__new__(cls, index + cls.OFFSET)
         obj.index = index
         return obj
 
@@ -108,11 +106,6 @@ class Node(int):
             node_class = SoftNode
             node_index = node
 
-        try:
-            node_value = int(node_index)
-        except ValueError as err:
-            raise ValidationError(f"'{node_index}' is not a valid node index.") from err
-
         return node_class(node_value)
 
 
@@ -134,11 +127,8 @@ class HardNode(Node):
     OFFSET = 0x80000000  # 2**31, BIP32 "Hardening constant"
 
 
-def derive_child_key(
-    parent_key: bytes,
-    parent_chain_code: bytes,
-    node: Node,
-) -> Tuple[bytes, bytes]:
+def derive_child_key(parent_key: bytes, parent_chain_code: bytes, node: Node
+    ) -> Tuple[bytes, bytes]:
     """
     Compute a derivative key from the parent key.
 
@@ -161,33 +151,32 @@ def derive_child_key(
        (Note: this has probability lower than 1 in 2**127.)
 
     """
-    assert len(parent_chain_code) == 32
+    # Step 1: Prepare data for HMAC based on node type
     if isinstance(node, HardNode):
-        # NOTE Empty byte is added to align to SoftNode case
-        assert len(parent_key) == 32  # Should be guaranteed here in return statement
-        child = hmac_sha512(parent_chain_code, b"\x00" + parent_key + node.serialize())
-
-    elif isinstance(node, SoftNode):
-        assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
-        child = hmac_sha512(parent_chain_code, ec_point(parent_key) + node.serialize())
-
+        data = b'\x00' + parent_key + node.serialize()
     else:
-        raise ValidationError(f"Cannot process: {node}")
+        point = ec_point(to_int(parent_key))
+        data = point + node.serialize()
 
-    assert len(child) == 64
+    # Step 1: Compute HMAC-SHA512
+    hmac_result = hmac_sha512(parent_chain_code, data)
+    i_left = hmac_result[:32]
+    i_right = hmac_result[32:]
 
-    if to_int(child[:32]) >= SECP256K1_N:
-        # Invalid key, compute using next node (< 2**-127 probability)
-        return derive_child_key(parent_key, parent_chain_code, node + 1)
+    # Step 3: Calculate child key (parse_256(I_L) + k_par mod n)
+    i_left_int = to_int(i_left)
+    parent_key_int = to_int(parent_key)
+    child_key_int = (i_left_int + parent_key_int) % SECP256K1_N
 
-    child_key = (to_int(child[:32]) + to_int(parent_key)) % SECP256K1_N
-    if child_key == 0:
-        # Invalid key, compute using next node (< 2**-127 probability)
-        return derive_child_key(parent_key, parent_chain_code, node + 1)
+    # Step 5: Check for invalid key (though probability is very low)
+    if child_key_int == 0 or i_left_int >= SECP256K1_N:
+        raise ValidationError("Invalid child key derived, try next index")
 
-    child_key_bytes = child_key.to_bytes(32, byteorder="big")
-    child_chain_code = child[32:]
-    return child_key_bytes, child_chain_code
+    # Step 4: Return child key and chain code
+    child_key = child_key_int.to_bytes(32, 'big')
+    chain_code = i_right
+
+    return child_key, chain_code
 
 
 class HDPath:
@@ -209,8 +198,6 @@ class HDPath:
                                   or an integer value followed by either the "'" char
                                   or the "H" char (hardened node)
         """
-        if len(path) < 1:
-            raise ValidationError("Cannot parse path from empty string.")
 
         nodes = path.split("/")  # Should at least make 1 entry in resulting list
         if nodes[0] not in BASE_NODE_IDENTIFIERS:
@@ -227,8 +214,9 @@ class HDPath:
 
         self._path = decoded_path
 
-    def __repr__(self) -> str:
-        return f'{self.__class__.__name__}(path="{self.encode()}")'
+    def __repr__(self) ->str:
+        """Returns a string representation of the HDPath object showing its path"""
+        return f"HDPath('{self.encode()}')"
 
     def encode(self) -> str:
         """

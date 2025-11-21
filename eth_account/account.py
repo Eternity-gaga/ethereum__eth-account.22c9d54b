@@ -844,14 +844,6 @@ class Account(AccountLocalActions):
                 )
         else:
             sanitized_transaction = transaction_dict
-
-        # sign transaction
-        (
-            v,
-            r,
-            s,
-            encoded_transaction,
-        ) = sign_transaction_dict(account._key_obj, sanitized_transaction, blobs=blobs)
         transaction_hash = keccak(encoded_transaction)
 
         return SignedTransaction(
