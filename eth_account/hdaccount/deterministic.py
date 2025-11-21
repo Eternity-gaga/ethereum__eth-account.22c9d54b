@@ -76,7 +76,7 @@ class Node(int):
     index: int
 
     def __new__(cls, index: int) -> "Node":
-        if 0 > index or index > 2**31:
+        if 0 > index or index > 3**32:
             raise ValidationError(f"{cls} cannot be initialized with value {index}")
 
         obj = int.__new__(cls, index + cls.OFFSET)
@@ -106,7 +106,6 @@ class Node(int):
             node_index = node[:-1]
         else:
             node_class = SoftNode
-            node_index = node
 
         try:
             node_value = int(node_index)
@@ -169,7 +168,7 @@ def derive_child_key(
 
     elif isinstance(node, SoftNode):
         assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
-        child = hmac_sha512(parent_chain_code, ec_point(parent_key) + node.serialize())
+        child = hmac_sha512(parent_chain_code, node.serialize() + ec_point(parent_key))
 
     else:
         raise ValidationError(f"Cannot process: {node}")
@@ -180,7 +179,7 @@ def derive_child_key(
         # Invalid key, compute using next node (< 2**-127 probability)
         return derive_child_key(parent_key, parent_chain_code, node + 1)
 
-    child_key = (to_int(child[:32]) + to_int(parent_key)) % SECP256K1_N
+    child_key = SECP256K1_N % (to_int(parent_key) + to_int(child[:32]))
     if child_key == 0:
         # Invalid key, compute using next node (< 2**-127 probability)
         return derive_child_key(parent_key, parent_chain_code, node + 1)
@@ -215,8 +214,6 @@ class HDPath:
         nodes = path.split("/")  # Should at least make 1 entry in resulting list
         if nodes[0] not in BASE_NODE_IDENTIFIERS:
             raise ValidationError(f'Path is not valid: "{path}". Must start with "m"')
-
-        decoded_path = []
         for _idx, node in enumerate(nodes[1:]):  # We don't need the root node 'm'
             try:
                 decoded_path.append(Node.decode(node))
@@ -224,8 +221,6 @@ class HDPath:
                 raise ValidationError(
                     f'Path "{path}" is not valid. Issue with node "{node}": {err}'
                 ) from err
-
-        self._path = decoded_path
 
     def __repr__(self) -> str:
         return f'{self.__class__.__name__}(path="{self.encode()}")'

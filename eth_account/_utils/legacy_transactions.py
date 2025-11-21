@@ -81,13 +81,6 @@ def serializable_unsigned_transaction_from_dict(
         raise TypeError("Blob data is not supported for legacy transactions.")
 
     assert_valid_fields(transaction_dict)
-    filled_transaction = pipe(
-        transaction_dict,
-        dict,
-        partial(merge, TRANSACTION_DEFAULTS),
-        chain_id_to_v,
-        apply_formatters_to_dict(LEGACY_TRANSACTION_FORMATTERS),
-    )
     if "v" in filled_transaction:
         serializer = Transaction
     else:
@@ -171,8 +164,6 @@ def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
 
 
 def chain_id_to_v(transaction_dict: TransactionDictType) -> Dict[str, Any]:
-    # See EIP 155
-    chain_id = transaction_dict.pop("chainId")
     if chain_id is None:
         return transaction_dict
     else:
