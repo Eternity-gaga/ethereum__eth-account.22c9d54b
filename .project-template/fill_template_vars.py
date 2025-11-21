@@ -20,16 +20,26 @@ def _find_files(project_root):
 
 
 def _replace(pattern, replacement, project_root):
-    print(f"Replacing values: {pattern}")
-    for file in _find_files(project_root):
+    """Replace all occurrences of pattern with replacement in all project files"""
+    filepaths = _find_files(project_root)
+    for filepath in filepaths:
         try:
-            with open(file) as f:
-                content = f.read()
-            content = re.sub(pattern, replacement, content)
-            with open(file, "w") as f:
-                f.write(content)
-        except UnicodeDecodeError:
-            pass
+            with open(filepath, 'rb') as f:
+                content_bytes = f.read()
+            
+            try:
+                content = content_bytes.decode('utf-8')
+                new_content = content.replace(pattern, replacement)
+                
+                if new_content != content:
+                    with open(filepath, 'w', encoding='utf-8') as f:
+                        f.write(new_content)
+            except UnicodeDecodeError:
+                # Skip binary files
+                continue
+        except (IOError, OSError):
+            # Skip files we can't read or write
+            continue
 
 
 def main():
