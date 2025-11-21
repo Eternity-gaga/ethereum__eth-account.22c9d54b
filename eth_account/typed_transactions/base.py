@@ -88,14 +88,17 @@ class _BlobDataElement(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
     data: HexBytes
 
-    def as_hexbytes(self) -> HexBytes:
+    def as_hexbytes(self) ->HexBytes:
+        """Return the data as HexBytes"""
         return self.data
 
-    def as_bytes(self) -> bytes:
+    def as_bytes(self) ->bytes:
+        """Return the data as raw bytes"""
         return bytes(self.data)
 
-    def as_hexstr(self) -> HexStr:
-        return HexStr(f"0x{self.as_bytes().hex()}")
+    def as_hexstr(self) ->HexStr:
+        """Return the data as a hexadecimal string"""
+        return HexStr(self.data.hex())
 
 
 class Blob(_BlobDataElement):
