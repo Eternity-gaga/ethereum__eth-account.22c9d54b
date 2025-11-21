@@ -237,8 +237,6 @@ class AccessListTransaction(_TypedTransactionImplementation):
             nonce, gasPrice, gasLimit, to, value, data, accessList,
             signatureYParity, signatureR, signatureS])
         """
-        if not all(k in self.dictionary for k in "vrs"):
-            raise ValueError("attempting to encode an unsigned transaction")
         rlp_serializer = self.__class__._signed_transaction_serializer
         rlp_structured_dict = transaction_rpc_to_rlp_structure(self.dictionary)
         payload = rlp.encode(
