@@ -128,11 +128,20 @@ def to_standard_signature_bytes(ethereum_signature_bytes: bytes) -> bytes:
     return rs + to_bytes(standard_v)
 
 
-def to_standard_v(enhanced_v: int) -> int:
-    (_chain, chain_naive_v) = extract_chain_id(enhanced_v)
-    v_standard = chain_naive_v - V_OFFSET
-    assert v_standard in {0, 1}
-    return v_standard
+def to_standard_v(enhanced_v: int) ->int:
+    """Convert an enhanced v value (with chain ID) back to standard v (27 or 28)"""
+    if enhanced_v >= CHAIN_ID_OFFSET:
+        # EIP-155 style v, extract the v_bit (0 or 1) and add to V_OFFSET
+        _, v_bit = divmod(enhanced_v - CHAIN_ID_OFFSET, 2)
+        return v_bit + V_OFFSET
+    elif enhanced_v in {27, 28}:
+        # Already standard v
+        return enhanced_v
+    elif enhanced_v in {0, 1}:
+        # Legacy values that should be converted to 27 or 28
+        return enhanced_v + V_OFFSET
+    else:
+        raise ValueError(f"Invalid v value: {enhanced_v}")
 
 
 def to_eth_v(v_raw: int, chain_id: Optional[int] = None) -> int:
