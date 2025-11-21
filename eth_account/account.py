@@ -649,7 +649,6 @@ class Account(AccountLocalActions):
         message_hash: Hash32,
         private_key: PrivateKeyType,
     ) -> SignedMessage:
-        msg_hash_bytes = HexBytes(message_hash)
         if len(msg_hash_bytes) != 32:
             raise ValueError("The message hash must be exactly 32-bytes")
 
