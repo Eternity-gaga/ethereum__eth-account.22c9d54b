@@ -87,12 +87,8 @@ class LocalAccount(BaseAccount):
         """
         return self._private_key
 
-    def encrypt(
-        self,
-        password: str,
-        kdf: Optional[KDFType] = None,
-        iterations: Optional[int] = None,
-    ) -> Dict[str, Any]:
+    def encrypt(self, password: str, kdf: Optional[KDFType]=None, iterations:
+        Optional[int]=None) ->Dict[str, Any]:
         """
         Generate a string with the encrypted key.
 
@@ -101,7 +97,10 @@ class LocalAccount(BaseAccount):
         private key argument.
         """
         return self._publicapi.encrypt(
-            self.key, password, kdf=kdf, iterations=iterations
+            private_key=self.key,
+            password=password,
+            kdf=kdf,
+            iterations=iterations,
         )
 
     def unsafe_sign_hash(self, message_hash: Hash32) -> SignedMessage:
