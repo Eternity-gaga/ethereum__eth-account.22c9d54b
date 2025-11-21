@@ -78,8 +78,6 @@ class Node(int):
     def __new__(cls, index: int) -> "Node":
         if 0 > index or index > 2**31:
             raise ValidationError(f"{cls} cannot be initialized with value {index}")
-
-        obj = int.__new__(cls, index + cls.OFFSET)
         obj.index = index
         return obj
 
@@ -96,24 +94,28 @@ class Node(int):
         return str(self.index) + self.TAG
 
     @staticmethod
-    def decode(node: str) -> Union["SoftNode", "HardNode"]:
-        if len(node) < 1:
-            raise ValidationError("Cannot use empty string")
-
-        node_class: Union[Type["SoftNode"], Type["HardNode"]]
+    def decode(node: str) ->Union['SoftNode', 'HardNode']:
+        """TODO: Implement this function"""
+        if not node:
+            raise ValidationError("Empty node string")
+    
+        # Check for hard node suffix
+        is_hard = False
         if node[-1] in HARD_NODE_SUFFIXES:
-            node_class = HardNode
-            node_index = node[:-1]
-        else:
-            node_class = SoftNode
-            node_index = node
-
+            is_hard = True
+            node = node[:-1]
+    
+        # Parse the numeric part
         try:
-            node_value = int(node_index)
-        except ValueError as err:
-            raise ValidationError(f"'{node_index}' is not a valid node index.") from err
-
-        return node_class(node_value)
+            index = int(node)
+        except ValueError:
+            raise ValidationError(f"Invalid node format: {node}")
+    
+        # Create appropriate node type
+        if is_hard:
+            return HardNode(index)
+        else:
+            return SoftNode(index)
 
 
 class SoftNode(Node):
@@ -227,8 +229,9 @@ class HDPath:
 
         self._path = decoded_path
 
-    def __repr__(self) -> str:
-        return f'{self.__class__.__name__}(path="{self.encode()}")'
+    def __repr__(self) ->str:
+        """Returns a string representation of the HDPath object showing its path"""
+        return f"HDPath('{self.encode()}')"
 
     def encode(self) -> str:
         """
@@ -245,9 +248,13 @@ class HDPath:
         the key that is returned is the child key at the end of derivation process (and
         the chain code is discarded)
         """
-        main_node = hmac_sha512(b"Bitcoin seed", seed)
-        key = main_node[:32]
-        chain_code = main_node[32:]
+        # Generate master key and chain code from seed
+        master = hmac_sha512(b"Bitcoin seed", seed)
+        key = master[:32]
+        chain_code = master[32:]
+
+        # Derive child keys for each node in the path
         for node in self._path:
             key, chain_code = derive_child_key(key, chain_code, node)
+
         return key
