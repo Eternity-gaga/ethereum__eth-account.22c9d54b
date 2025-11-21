@@ -68,9 +68,11 @@ class TypedTransaction:
         self.transaction = transaction
 
     @property
-    def blob_data(self) -> Optional[BlobPooledTransactionData]:
+    def blob_data(self) ->Optional[BlobPooledTransactionData]:
         """Returns the blobs associated with this transaction."""
-        return self.transaction.blob_data
+        if hasattr(self.transaction, 'blob_data'):
+            return self.transaction.blob_data
+        return None
 
     @classmethod
     def from_dict(
