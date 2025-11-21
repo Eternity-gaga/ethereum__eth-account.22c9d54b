@@ -56,12 +56,34 @@ class AccountLocalActions(ABC):
 
     @combomethod
     @abstractmethod
-    def sign_message(
-        self,
-        signable_message: SignableMessage,
-        private_key: PrivateKeyType,
-    ) -> SignedMessage:
-        pass
+    def sign_message(self, signable_message: SignableMessage, private_key:
+        PrivateKeyType) ->SignedMessage:
+        """Sign a message using a private key.
+    
+        Args:
+            signable_message: The message to be signed
+            private_key: The private key to sign with
+        
+        Returns:
+            A SignedMessage object containing:
+            - messageHash: The hash of the original message
+            - r: The r component of the signature
+            - s: The s component of the signature
+            - v: The recovery id
+            - signature: The full signature
+            - message: The original message
+        """
+        message_hash = signable_message.message_hash
+        signature = private_key.sign_msg_hash(message_hash)
+    
+        return SignedMessage(
+            messageHash=message_hash,
+            r=signature.r,
+            s=signature.s,
+            v=signature.v,
+            signature=signature.to_bytes(),
+            message=signable_message
+        )
 
     @combomethod
     @abstractmethod
