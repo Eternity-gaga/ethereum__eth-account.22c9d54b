@@ -76,7 +76,7 @@ def get_wordlist(language: str) -> List[str]:
 
 
 class Mnemonic:
-    r"""
+    """
     Creates and validates BIP39 mnemonics.
 
     .. doctest:: python
@@ -112,27 +112,14 @@ class Mnemonic:
         >>> # Convert mnemonic phrase to seed
         >>> seed = en_mnemonic.to_seed(mnemonic_phrase, passphrase="optional passphrase")
         >>> print(seed) # doctest: +SKIP
-        b'\x97ii\x07\x12\xf0$\x81\x98\xb6?\x07\x08t7\x18d\x87\xe1\x7f\xbe\xbaL\xb4i%\xeb\x12\xce\xe2h\x1c\xb2\x19\x13\xfb9wtoV\x9c\xb8\xdf;5\xba4X\xa3\xd6b`|\xdc\xb1\x10\xb0\xeeS\x86\x95\xd75'
-    """  # noqa: E501
+        b'\\x97ii\\x07\\x12\\xf0$\\x81\\x98\\xb6?\\x07\\x08t7\\x18d\\x87\\xe1\\x7f\\xbe\\xbaL\\xb4i%\\xeb\\x12\\xce\\xe2h\\x1c\\xb2\\x19\\x13\\xfb9wtoV\\x9c\\xb8\\xdf;5\\xba4X\\xa3\\xd6b`|\\xdc\\xb1\\x10\\xb0\\xeeS\\x86\\x95\\xd75'
+    """
 
     def __init__(self, raw_language: Union[Language, str] = Language.ENGLISH):
-        if isinstance(raw_language, str):
-            warnings.warn(
-                "The language parameter should be a Language enum, not a string. "
-                "This will be enforced in a future version.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-
-            language = raw_language.lower().replace(" ", "_")
-            languages = Mnemonic.list_languages()
-            if language not in languages:
-                raise ValidationError(
-                    f"Invalid language choice '{language}', must be one of {languages}"
-                )
+        if isinstance(raw_language, Language):
+            self.language = raw_language.value
         else:
-            language = raw_language.value
-        self.language = language
+            self.language = raw_language
         self.wordlist = get_wordlist(self.language)
 
     @staticmethod
@@ -140,48 +127,23 @@ class Mnemonic:
         """
         Returns a list of languages available for the seed phrase
         """
-        return sorted(Path(f).stem for f in WORDLIST_DIR.rglob("*.txt"))
+        return [f.stem for f in WORDLIST_DIR.glob("*.txt")]
 
     @staticmethod
     def list_languages_enum() -> List[Language]:
         """
         Returns a list of Language objects available for the seed phrase
         """
-        return sorted(Language(Path(f).stem) for f in WORDLIST_DIR.rglob("*.txt"))
+        return list(Language)
 
     @classmethod
     def detect_language(cls, raw_mnemonic: str) -> Language:
-        mnemonic = normalize_string(raw_mnemonic)
-
-        words = set(mnemonic.split(" "))
-        matching_languages = {
-            lang
-            for lang in Mnemonic.list_languages()
-            if len(words.intersection(cls(Language(lang)).wordlist)) == len(words)
-        }
-
-        # No language had all words match it, so the language can't be fully determined
-        if len(matching_languages) < 1:
-            raise ValidationError(f"Language not detected for word(s): {raw_mnemonic}")
-
-        # If both chinese simplified and chinese traditional match (because one is a
-        # subset of the other) then return simplified. This doesn't hold for
-        # other languages.
-        if len(matching_languages) == 2 and all(
-            "chinese" in lang for lang in matching_languages
-        ):
-            return Language.CHINESE_SIMPLIFIED
-
-        # Because certain wordlists share some similar words, if we detect multiple
-        # languages that the provided mnemonic word(s) could be valid in, we have
-        # to throw
-        if len(matching_languages) > 1:
-            raise ValidationError(
-                f"Word(s) are valid in multiple languages: {raw_mnemonic}"
-            )
-
-        (language,) = matching_languages
-        return Language(language)
+        mnemonic = normalize_string(raw_mnemonic).split()
+        for lang in cls.list_languages():
+            wordlist = get_wordlist(lang)
+            if all(word in wordlist for word in mnemonic):
+                return Language(lang)
+        raise ValidationError("Language not detected")
 
     def generate(self, num_words: int = 12) -> str:
         """
@@ -189,37 +151,35 @@ class Mnemonic:
         """
         if num_words not in VALID_WORD_COUNTS:
             raise ValidationError(
-                f"Invalid choice for number of words: {num_words}, should be one of "
-                f"{VALID_WORD_COUNTS}"
+                f"Number of words must be one of: {VALID_WORD_COUNTS}"
             )
-        return self.to_mnemonic(os.urandom(4 * num_words // 3))  # 4/3 bytes per word
+        entropy_bits = num_words * 11 - (num_words // 3)
+        entropy = secrets.token_bytes(entropy_bits // 8)
+        return self.to_mnemonic(entropy)
 
     def to_mnemonic(self, entropy: bytes) -> str:
-        entropy_size = len(entropy)
-        if entropy_size not in VALID_ENTROPY_SIZES:
+        if len(entropy) not in VALID_ENTROPY_SIZES:
             raise ValidationError(
-                f"Invalid data length {len(entropy)}, should be one of "
-                f"{VALID_ENTROPY_SIZES}"
+                f"Entropy length must be one of: {VALID_ENTROPY_SIZES}"
             )
+        
+        entropy_bits = bitarray()
+        entropy_bits.frombytes(entropy)
+        checksum_bits = self._get_checksum_bits(entropy)
+        bits = entropy_bits + checksum_bits
+        
+        mnemonic = []
+        for i in range(len(bits) // 11):
+            index = ba2int(bits[i*11 : (i+1)*11])
+            mnemonic.append(self.wordlist[index])
+        return " ".join(mnemonic)
 
-        bits = bitarray()
-        bits.frombytes(entropy)
-
-        checksum = bitarray()
-        checksum.frombytes(sha256(entropy))
-
-        # Add enough bits from the checksum to make it modulo 11 (2**11 = 2048)
-        bits.extend(checksum[: entropy_size // 4])
-        indices = tuple(
-            ba2int(bits[i * 11 : (i + 1) * 11]) for i in range(len(bits) // 11)
-        )
-        words = tuple(self.wordlist[idx] for idx in indices)
-
-        if self.language == "japanese":  # Japanese must be joined by ideographic space.
-            phrase = "\u3000".join(words)
-        else:
-            phrase = " ".join(words)
-        return phrase
+    def _get_checksum_bits(self, entropy: bytes) -> bitarray:
+        entropy_hash = sha256(entropy)
+        entropy_hash_bits = bitarray()
+        entropy_hash_bits.frombytes(entropy_hash)
+        checksum_length = len(entropy) * 8 // 32
+        return entropy_hash_bits[:checksum_length]
 
     def is_mnemonic_valid(self, mnemonic: str) -> bool:
         """
@@ -227,68 +187,81 @@ class Mnemonic:
 
         :param str mnemonic: Mnemonic string
         """
-        words = normalize_string(mnemonic).split(" ")
-        num_words = len(words)
-
-        if num_words not in VALID_WORD_COUNTS:
-            return False
-
         try:
-            indices = tuple(self.wordlist.index(w) for w in words)
-        except ValueError:
+            mnemonic = normalize_string(mnemonic)
+            if not mnemonic:
+                return False
+            
+            words = mnemonic.split()
+            word_count = len(words)
+            if word_count not in VALID_WORD_COUNTS:
+                return False
+            
+            # Check all words are in wordlist
+            if not all(word in self.wordlist for word in words):
+                return False
+            
+            # Verify checksum
+            entropy = self._mnemonic_to_entropy(mnemonic)
+            return True
+            
+        except (ValidationError, ValueError):
             return False
 
-        encoded_seed = bitarray()
-        for idx in indices:
-            # Build bitarray from tightly packing indices (which are 11-bits integers)
-            encoded_seed.extend(int2ba(idx, length=11))
-
-        entropy_size = 4 * num_words // 3
-
-        # Checksum the raw entropy bits
-        checksum = bitarray()
-        checksum.frombytes(sha256(encoded_seed[: entropy_size * 8].tobytes()))
-        computed_checksum = checksum[: len(encoded_seed) - entropy_size * 8].tobytes()
-
-        # Extract the stored checksum bits
-        stored_checksum = encoded_seed[entropy_size * 8 :].tobytes()
-
-        # Check that the stored matches the relevant slice of the actual checksum
-        # NOTE: Use secrets.compare_digest for protection again timing attacks
-        return secrets.compare_digest(stored_checksum, computed_checksum)
+    def _mnemonic_to_entropy(self, mnemonic: str) -> bytes:
+        words = normalize_string(mnemonic).split()
+        if len(words) not in VALID_WORD_COUNTS:
+            raise ValidationError(
+                f"Number of words must be one of: {VALID_WORD_COUNTS}"
+            )
+        
+        bits = bitarray()
+        for word in words:
+            try:
+                index = self.wordlist.index(word)
+            except ValueError:
+                raise ValidationError(f"Word '{word}' not in wordlist")
+            bits.extend(int2ba(index, length=11))
+        
+        checksum_length = len(words) // 3
+        entropy_length = len(bits) - checksum_length
+        
+        entropy_bits = bits[:entropy_length]
+        checksum_bits = bits[entropy_length:]
+        
+        entropy_bytes = entropy_bits.tobytes()
+        new_checksum = self._get_checksum_bits(entropy_bytes)
+        
+        if new_checksum != checksum_bits:
+            raise ValidationError("Invalid checksum")
+        
+        return entropy_bytes
 
     def expand_word(self, prefix: str) -> str:
-        if prefix in self.wordlist:
-            return prefix
-        else:
-            matches: List[str] = [
-                word for word in self.wordlist if word.startswith(prefix)
-            ]
-            if len(matches) == 1:  # matched exactly one word in the wordlist
-                return matches[0]
-            else:
-                # exact match not found.
-                # this is not a validation routine, just return the input
-                return prefix
+        prefix = normalize_string(prefix)
+        matches = [word for word in self.wordlist if word.startswith(prefix)]
+        if len(matches) != 1:
+            raise ValidationError(
+                f"Prefix '{prefix}' matches {len(matches)} words"
+            )
+        return matches[0]
 
     def expand(self, mnemonic: str) -> str:
-        return " ".join(map(self.expand_word, mnemonic.split(" ")))
+        words = normalize_string(mnemonic).split()
+        return " ".join(self.expand_word(word) for word in words)
 
     @classmethod
-    def to_seed(cls, checked_mnemonic: str, passphrase: str = "") -> bytes:
+    def to_seed(cls, checked_mnemonic: str, passphrase: str = '') -> bytes:
         """
         :param str checked_mnemonic: Must be a correct, fully-expanded BIP39 seed phrase
         :param str passphrase: Encryption passphrase used to secure the mnemonic
         :returns bytes: 64 bytes of raw seed material from PRNG
         """
         mnemonic = normalize_string(checked_mnemonic)
-        # NOTE: This domain separater ("mnemonic") is added per BIP39 spec
-        # to the passphrase
-        # https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki#from-mnemonic-to-seed  # blocklint: URL pragma  # noqa: E501
-        salt = "mnemonic" + normalize_string(passphrase)
-        # From BIP39:
-        #   To create a binary seed from the mnemonic, we use the PBKDF2 function with a
-        # mnemonic sentence (in UTF-8 NFKD) used as the password and the string
-        # "mnemonic" and passphrase (again in UTF-8 NFKD) used as the salt.
-        stretched = pbkdf2_hmac_sha512(mnemonic, salt)
-        return stretched[:64]
+        passphrase = "mnemonic" + normalize_string(passphrase)
+        return pbkdf2_hmac_sha512(
+            password=mnemonic.encode("utf-8"),
+            salt=passphrase.encode("utf-8"),
+            iterations=2048,
+            dklen=64
+        )
