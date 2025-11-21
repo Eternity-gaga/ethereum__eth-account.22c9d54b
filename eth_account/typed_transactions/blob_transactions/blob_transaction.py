@@ -288,7 +288,7 @@ class BlobTransaction(_TypedTransactionImplementation):
 
         return dictionary
 
-    def hash(self) -> bytes:
+    def hash(self) ->bytes:
         """
         Keccak256 hash of the BlobTransaction to prepare it for signing.
         As per the EIP-4844 specifications, the signature is a secp256k1 signature over
@@ -296,37 +296,20 @@ class BlobTransaction(_TypedTransactionImplementation):
         maxFeePerGas, gasLimit, to, value, data, accessList, maxFeePerBlobGas,
         blobVersionedHashes]))``.
         """
-        # Remove signature fields.
-        transaction_without_signature_fields = dissoc(self.dictionary, "v", "r", "s")
-        # RPC-structured transaction to rlp-structured transaction
-        rlp_structured_txn_without_sig_fields = transaction_rpc_to_rlp_structure(
-            transaction_without_signature_fields
+        # Get the unsigned transaction fields from dictionary
+        unsigned_fields = {
+            key: self.dictionary[key]
+            for key, _ in self.unsigned_transaction_fields
+            if key in self.dictionary
+        }
+    
+        # Serialize the unsigned transaction fields using RLP
+        rlp_encoded = rlp.encode(
+            self._unsigned_transaction_serializer.from_dict(unsigned_fields)
         )
-
-        if self.blob_data is not None:
-            if rlp_structured_txn_without_sig_fields.get("blobVersionedHashes") is None:
-                # If the versioned hashes are not provided, we compute them.
-                rlp_structured_txn_without_sig_fields["blobVersionedHashes"] = [
-                    versioned_hash.data
-                    for versioned_hash in self.blob_data.versioned_hashes
-                ]
-            else:
-                # Validate that the versioned hashes match the computed versioned
-                # hashes.
-                self._validate_versioned_hashes_against_blob_data(
-                    rlp_structured_txn_without_sig_fields["blobVersionedHashes"],
-                    self.blob_data,
-                )
-
-        rlp_serializer = self.__class__._unsigned_transaction_serializer
-        hash_ = pipe(
-            rlp_serializer.from_dict(rlp_structured_txn_without_sig_fields),  # type: ignore  # noqa: E501
-            lambda val: rlp.encode(val),  # rlp([...])
-            lambda val: bytes([self.__class__.transaction_type])
-            + val,  # (0x03 || rlp([...]))
-            keccak,  # keccak256(0x03 || rlp([...]))
-        )
-        return cast(bytes, hash_)
+    
+        # Prepend the transaction type byte (0x03) and compute hash
+        return keccak(bytes([self.transaction_type]) + rlp_encoded)
 
     def payload(self) -> bytes:
         """
