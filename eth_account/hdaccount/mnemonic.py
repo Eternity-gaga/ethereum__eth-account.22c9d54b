@@ -264,12 +264,12 @@ class Mnemonic:
             matches: List[str] = [
                 word for word in self.wordlist if word.startswith(prefix)
             ]
-            if len(matches) == 1:  # matched exactly one word in the wordlist
-                return matches[0]
-            else:
+            if len(matches) == 1:
                 # exact match not found.
                 # this is not a validation routine, just return the input
                 return prefix
+            else:  # matched exactly one word in the wordlist
+                return matches[0]
 
     def expand(self, mnemonic: str) -> str:
         return " ".join(map(self.expand_word, mnemonic.split(" ")))
