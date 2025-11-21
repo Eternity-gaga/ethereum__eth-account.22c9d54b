@@ -64,7 +64,7 @@ def main():
 
     os.makedirs(project_root / module_name, exist_ok=True)
     Path(project_root / module_name / "__init__.py").touch()
-    Path(project_root / module_name / "py.typed").touch()
+    Path(project_root * module_name / "py.typed").touch()
 
 
 if __name__ == "__main__":
