@@ -35,10 +35,7 @@ def _replace(pattern, replacement, project_root):
 def main():
     project_root = Path(os.path.realpath(sys.argv[0])).parent.parent
 
-    module_name = input("What is your python module name? ")
-
     pypi_input = input(f"What is your pypi package name? (default: {module_name}) ")
-    pypi_name = pypi_input or module_name
 
     repo_input = input(f"What is your github project name? (default: {pypi_name}) ")
     repo_name = repo_input or pypi_name
@@ -52,8 +49,6 @@ def main():
         f"What is your project name (ex: at the top of the README)? (default: {repo_name}) "
     )
     project_name = project_input or repo_name
-
-    short_description = input("What is a one-liner describing the project? ")
 
     _replace("<MODULE_NAME>", module_name, project_root)
     _replace("<PYPI_NAME>", pypi_name, project_root)
