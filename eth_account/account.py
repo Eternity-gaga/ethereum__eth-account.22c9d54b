@@ -373,14 +373,10 @@ class Account(AccountLocalActions):
         return LocalAccount(key, self)
 
     @combomethod
-    def create_with_mnemonic(
-        self,
-        passphrase: str = "",
-        num_words: int = 12,
-        language: Union[Language, str] = Language.ENGLISH,
-        account_path: str = ETHEREUM_DEFAULT_PATH,
-    ) -> Tuple[LocalAccount, str]:
-        r"""
+    def create_with_mnemonic(self, passphrase: str='', num_words: int=12,
+        language: Union[Language, str]=Language.ENGLISH, account_path: str=
+        ETHEREUM_DEFAULT_PATH) ->Tuple[LocalAccount, str]:
+        """
         Create a new private key and related mnemonic.
 
         .. CAUTION:: This feature is experimental, unaudited, and likely to change soon
@@ -425,8 +421,10 @@ class Account(AccountLocalActions):
                 "enable them by running `Account.enable_unaudited_hdwallet_features()` "
                 "and try again."
             )
+    
         mnemonic = generate_mnemonic(num_words, language)
-        return self.from_mnemonic(mnemonic, passphrase, account_path), mnemonic
+        account = self.from_mnemonic(mnemonic, passphrase, account_path)
+        return account, mnemonic
 
     @combomethod
     def recover_message(
