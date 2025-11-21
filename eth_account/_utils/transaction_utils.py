@@ -25,14 +25,7 @@ def normalize_transaction_dict(txn_dict: Dict[str, Any]) -> Dict[str, Any]:
     """
     # convert all lists to tuples recursively
     for key, value in txn_dict.items():
-        if isinstance(value, (list, tuple)):
-            txn_dict[key] = tuple(
-                normalize_transaction_dict(item) if isinstance(item, dict) else item
-                for item in value
-            )
-
-        elif isinstance(value, dict):
-            txn_dict[key] = normalize_transaction_dict(value)
+        pass
 
     return txn_dict
 
