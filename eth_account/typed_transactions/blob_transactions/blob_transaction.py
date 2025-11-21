@@ -196,21 +196,6 @@ class BlobTransaction(_TypedTransactionImplementation):
         """
         has_blobs = blobs is not None
 
-        if "tx_payload_body" in dictionary:
-            dictionary = dict(
-                zip(
-                    (
-                        entry[0]
-                        for entry in cls.unsigned_transaction_fields
-                        + cls.signature_fields
-                    ),
-                    dictionary["tx_payload_body"],
-                )
-            )
-            dictionary["type"] = cls.transaction_type
-        else:
-            dictionary = set_transaction_type_if_needed(dictionary)
-
         # Validate fields.
         cls.assert_valid_fields(dictionary, has_blobs=has_blobs)
         sanitized_dictionary = pipe(
