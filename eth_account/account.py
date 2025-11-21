@@ -863,10 +863,7 @@ class Account(AccountLocalActions):
         )
 
     @combomethod
-    def _parse_private_key(
-        self,
-        key: PrivateKeyType,
-    ) -> PrivateKey:
+    def _parse_private_key(self, key: PrivateKeyType) ->PrivateKey:
         """
         Generate a :class:`eth_keys.datatypes.PrivateKey` from the provided key.
 
@@ -881,15 +878,18 @@ class Account(AccountLocalActions):
         """
         if isinstance(key, self._keys.PrivateKey):
             return key
-
-        hb_key = HexBytes(key)
-
+        
         try:
-            return self._keys.PrivateKey(hb_key)
-        except ValidationError as original_exception:
+            key_bytes = HexBytes(key)
+            if len(key_bytes) != 32:
+                raise ValueError(
+                    "Private key must be exactly 32 bytes long, instead is %d bytes",
+                    len(key_bytes)
+                )
+            return self._keys.PrivateKey(key_bytes)
+        except (ValueError, TypeError, ValidationError) as original_exception:
             raise ValueError(
-                "The private key must be exactly 32 bytes long, instead of "
-                f"{len(hb_key)} bytes."
+                "The private key must be exactly 32 bytes long, instead of %r" % key
             ) from original_exception
 
     @combomethod
