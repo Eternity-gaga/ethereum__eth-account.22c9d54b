@@ -12,31 +12,29 @@ from hexbytes import (
 )
 
 
-class SignedTransaction(
-    NamedTuple(
-        "SignedTransaction",
-        [
-            ("raw_transaction", HexBytes),
-            ("hash", HexBytes),
-            ("r", int),
-            ("s", int),
-            ("v", int),
-        ],
-    )
-):
-    @overload
-    def __getitem__(self, index: SupportsIndex) -> Any:
-        ...
+class SignedTransaction(NamedTuple('SignedTransaction', [('raw_transaction',
+    HexBytes), ('hash', HexBytes), ('r', int), ('s', int), ('v', int)])):
 
     @overload
-    def __getitem__(self, index: slice) -> Tuple[Any, ...]:
+    def __getitem__(self, index: SupportsIndex) ->Any:
         ...
+        """TODO: Implement this function"""
+        pass
 
     @overload
-    def __getitem__(self, index: str) -> Any:
+    def __getitem__(self, index: slice) ->Tuple[Any, ...]:
         ...
+        """TODO: Implement this function"""
+        pass
 
-    def __getitem__(self, index: Union[SupportsIndex, slice, str]) -> Any:
+    @overload
+    def __getitem__(self, index: str) ->Any:
+        ...
+        """TODO: Implement this function"""
+        pass
+
+    def __getitem__(self, index: Union[SupportsIndex, slice, str]) ->Any:
+        """TODO: Implement this function"""
         if isinstance(index, (int, slice)):
             return super().__getitem__(index)
         elif isinstance(index, str):
@@ -66,8 +64,10 @@ class SignedMessage(
         ...
 
     @overload
-    def __getitem__(self, index: str) -> Any:
+    def __getitem__(self, index: str) ->Any:
         ...
+        """TODO: Implement this function"""
+        pass
 
     def __getitem__(self, index: Union[SupportsIndex, slice, str]) -> Any:
         if isinstance(index, (int, slice)):
