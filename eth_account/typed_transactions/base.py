@@ -250,7 +250,8 @@ class _TypedTransactionImplementation(ABC):
 
     @abstractmethod
     def payload(self) -> bytes:
-        pass
+        """Returns the serialized transaction data in bytes format"""
+        raise NotImplementedError("Child classes must implement this method")
 
     @abstractmethod
     def as_dict(self) -> Dict[str, Any]:
