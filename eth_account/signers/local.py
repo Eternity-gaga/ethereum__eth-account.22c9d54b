@@ -113,7 +113,7 @@ class LocalAccount(BaseAccount):
             ),
         )
 
-    def sign_message(self, signable_message: SignableMessage) -> SignedMessage:
+    def sign_message(self, signable_message: SignableMessage) ->SignedMessage:
         """
         Generate a string with the encrypted key.
 
@@ -121,9 +121,13 @@ class LocalAccount(BaseAccount):
         :meth:`~eth_account.account.Account.sign_message`, but without a
         private key argument.
         """
+        """TODO: Implement this function"""
         return cast(
             SignedMessage,
-            self._publicapi.sign_message(signable_message, private_key=self.key),
+            self._publicapi.sign_message(
+                signable_message,
+                private_key=self.key,
+            ),
         )
 
     def sign_transaction(
