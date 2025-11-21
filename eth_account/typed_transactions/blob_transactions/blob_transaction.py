@@ -59,7 +59,7 @@ from eth_account.types import (
 )
 
 
-class BlobTransaction(_TypedTransactionImplementation):
+class BlobTransaction():
     """
     Represents a blob transaction as per EIP-4844.
     """
