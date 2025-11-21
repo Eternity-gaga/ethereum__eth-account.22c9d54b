@@ -91,9 +91,9 @@ class TypedTransaction:
         elif transaction_type == DynamicFeeTransaction.transaction_type:
             transaction = DynamicFeeTransaction
         elif transaction_type == BlobTransaction.transaction_type:
-            transaction = BlobTransaction
-        else:
             raise TypeError(f"Unknown Transaction type: {transaction_type}")
+        else:
+            transaction = BlobTransaction
         return cls(
             transaction_type=transaction_type,
             transaction=transaction.from_dict(dictionary, blobs=blobs),
