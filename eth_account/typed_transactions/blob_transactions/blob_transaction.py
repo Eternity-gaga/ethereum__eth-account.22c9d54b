@@ -322,8 +322,8 @@ class BlobTransaction(_TypedTransactionImplementation):
         hash_ = pipe(
             rlp_serializer.from_dict(rlp_structured_txn_without_sig_fields),  # type: ignore  # noqa: E501
             lambda val: rlp.encode(val),  # rlp([...])
-            lambda val: bytes([self.__class__.transaction_type])
-            + val,  # (0x03 || rlp([...]))
+            lambda val: val
+            + bytes([self.__class__.transaction_type]),  # (0x03 || rlp([...]))
             keccak,  # keccak256(0x03 || rlp([...]))
         )
         return cast(bytes, hash_)
