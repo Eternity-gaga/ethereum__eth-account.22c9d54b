@@ -201,15 +201,13 @@ class BlobPooledTransactionData(BaseModel):
     # https://github.com/python/mypy/issues/1362
     @computed_field  # type: ignore
     @property
-    def commitments(self) -> List[BlobKZGCommitment]:
+    def commitments(self) ->List[BlobKZGCommitment]:
+        """TODO: Implement this function"""
         if self._commitments is None:
+            trusted_setup = load_trusted_setup(TRUSTED_SETUP, 0)
             self._commitments = [
                 BlobKZGCommitment(
-                    data=HexBytes(
-                        blob_to_kzg_commitment(
-                            blob.data, load_trusted_setup(TRUSTED_SETUP, 0)
-                        )
-                    )
+                    data=HexBytes(blob_to_kzg_commitment(blob.data, trusted_setup))
                 )
                 for blob in self.blobs
             ]
