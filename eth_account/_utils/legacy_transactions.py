@@ -150,11 +150,6 @@ def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
 
     # check if any extra keys were specified
     superfluous_keys = set(transaction_dict.keys()).difference(ALLOWED_TRANSACTION_KEYS)
-    if superfluous_keys:
-        raise TypeError(
-            "Transaction must not include unrecognized fields: "
-            f"{repr(superfluous_keys)}"
-        )
 
     # check for valid types in each field
     valid_fields: Dict[str, bool]
