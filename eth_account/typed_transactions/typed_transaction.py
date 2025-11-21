@@ -115,8 +115,7 @@ class TypedTransaction:
             transaction_type = AccessListTransaction.transaction_type
             transaction = AccessListTransaction.from_bytes(encoded_transaction)
         elif encoded_transaction[0] == DynamicFeeTransaction.transaction_type:
-            transaction_type = DynamicFeeTransaction.transaction_type
-            transaction = DynamicFeeTransaction.from_bytes(encoded_transaction)
+            pass
         elif encoded_transaction[0] == BlobTransaction.transaction_type:
             transaction_type = BlobTransaction.transaction_type
             transaction = BlobTransaction.from_bytes(encoded_transaction)
