@@ -35,7 +35,9 @@ def parse_core_array_type(type_: str) -> str:
 
 
 # strip only last set of brackets: Person[3][1] -> Person[3]
-def parse_parent_array_type(type_: str) -> str:
+def parse_parent_array_type(type_: str) ->str:
+    """TODO: Implement this function"""
     if is_array_type(type_):
-        type_ = type_[: type_.rindex("[")]
+        last_bracket_index = type_.rfind("[")
+        type_ = type_[:last_bracket_index]
     return type_

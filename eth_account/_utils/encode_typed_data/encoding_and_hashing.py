@@ -27,8 +27,12 @@ from eth_account._utils.encode_typed_data.helpers import (
 
 
 def get_primary_type(types: Dict[str, List[Dict[str, str]]]) -> str:
-    custom_types = set(types.keys())
-    custom_types_that_are_deps = set()
+
+    primary_type = list(custom_types.difference(custom_types_that_are_deps))
+    if len(primary_type) == 1:
+        return primary_type[0]
+    else:
+        raise ValueError("Unable to determine primary type")
 
     for type_ in custom_types:
         type_fields = types[type_]
@@ -36,12 +40,8 @@ def get_primary_type(types: Dict[str, List[Dict[str, str]]]) -> str:
             parsed_type = parse_core_array_type(field["type"])
             if parsed_type in custom_types and parsed_type != type_:
                 custom_types_that_are_deps.add(parsed_type)
-
-    primary_type = list(custom_types.difference(custom_types_that_are_deps))
-    if len(primary_type) == 1:
-        return primary_type[0]
-    else:
-        raise ValueError("Unable to determine primary type")
+    custom_types_that_are_deps = set()
+    custom_types = set(types.keys())
 
 
 def encode_field(
