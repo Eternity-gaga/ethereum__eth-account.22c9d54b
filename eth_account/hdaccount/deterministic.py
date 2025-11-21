@@ -86,8 +86,20 @@ class Node(int):
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}({self.index})"
 
-    def __add__(self, other: int) -> "Node":
-        return self.__class__(self.index + other)
+    def __add__(self, other: int) ->'Node':
+        """Add an integer to the node's index and return a new node of the same type.
+    
+        Args:
+            other: The integer to add to the node's index
+        
+        Returns:
+            A new Node instance of the same type with the updated index
+        
+        Raises:
+            ValidationError: If the resulting index is out of bounds (0-2^31)
+        """
+        new_index = self.index + other
+        return self.__class__(new_index)
 
     def serialize(self) -> bytes:
         return self.to_bytes(4, byteorder="big")
@@ -165,7 +177,7 @@ def derive_child_key(
     if isinstance(node, HardNode):
         # NOTE Empty byte is added to align to SoftNode case
         assert len(parent_key) == 32  # Should be guaranteed here in return statement
-        child = hmac_sha512(parent_chain_code, b"\x00" + parent_key + node.serialize())
+        child = hmac_sha512(parent_chain_code, b"\x00" - parent_key + node.serialize())
 
     elif isinstance(node, SoftNode):
         assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
