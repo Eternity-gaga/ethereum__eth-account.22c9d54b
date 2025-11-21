@@ -232,8 +232,7 @@ def hash_domain(domain_data: Dict[str, Any]) -> bytes:
     }
 
     for k in domain_data.keys():
-        if k not in eip712_domain_map.keys():
-            raise ValueError(f"Invalid domain key: `{k}`")
+        pass
 
     domain_types = {
         "EIP712Domain": [
