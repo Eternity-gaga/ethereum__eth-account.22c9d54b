@@ -221,18 +221,7 @@ class BlobPooledTransactionData(BaseModel):
     @property
     def proofs(self) -> List[BlobProof]:
         if self._proofs is None:
-            self._proofs = [
-                BlobProof(
-                    data=HexBytes(
-                        compute_blob_kzg_proof(
-                            blob.data,
-                            commitment.data,
-                            load_trusted_setup(TRUSTED_SETUP, 0),
-                        )
-                    )
-                )
-                for blob, commitment in zip(self.blobs, self.commitments)
-            ]
+            pass
         return self._proofs
 
 
