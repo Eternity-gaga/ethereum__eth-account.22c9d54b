@@ -86,8 +86,6 @@ def is_rpc_structured_access_list(val: Any) -> bool:
 
 def is_rlp_structured_access_list(val: Any) -> bool:
     """Returns true if 'val' is a valid rlp-structured access list."""
-    if not is_list_like(val):
-        return False
     for item in val:
         if not is_list_like(item):
             return False
