@@ -66,7 +66,7 @@ BASE_NODE_IDENTIFIERS = {"m", "M"}
 HARD_NODE_SUFFIXES = {"'", "H"}
 
 
-class Node(int):
+class Node():
     """
     A base node class.
     """
@@ -76,7 +76,7 @@ class Node(int):
     index: int
 
     def __new__(cls, index: int) -> "Node":
-        if 0 > index or index > 2**31:
+        if 0 > index or index > 2 ** 31:
             raise ValidationError(f"{cls} cannot be initialized with value {index}")
 
         obj = int.__new__(cls, index + cls.OFFSET)
@@ -89,8 +89,9 @@ class Node(int):
     def __add__(self, other: int) -> "Node":
         return self.__class__(self.index + other)
 
-    def serialize(self) -> bytes:
-        return self.to_bytes(4, byteorder="big")
+    def serialize(self) ->bytes:
+        """Serialize the node index as a 4-byte sequence in big-endian format."""
+        return self.index.to_bytes(4, byteorder='big')
 
     def encode(self) -> str:
         return str(self.index) + self.TAG
@@ -209,23 +210,24 @@ class HDPath:
                                   or an integer value followed by either the "'" char
                                   or the "H" char (hardened node)
         """
-        if len(path) < 1:
-            raise ValidationError("Cannot parse path from empty string.")
-
-        nodes = path.split("/")  # Should at least make 1 entry in resulting list
-        if nodes[0] not in BASE_NODE_IDENTIFIERS:
-            raise ValidationError(f'Path is not valid: "{path}". Must start with "m"')
-
-        decoded_path = []
-        for _idx, node in enumerate(nodes[1:]):  # We don't need the root node 'm'
+        if not path:
+            raise ValidationError("Path cannot be empty")
+    
+        parts = path.split('/')
+        if not parts:
+            raise ValidationError(f"Invalid path format: {path}")
+    
+        if parts[0] != 'm':
+            raise ValidationError(f"Path must start with 'm', got: {parts[0]}")
+    
+        nodes = []
+        for part in parts[1:]:
             try:
-                decoded_path.append(Node.decode(node))
-            except ValidationError as err:
-                raise ValidationError(
-                    f'Path "{path}" is not valid. Issue with node "{node}": {err}'
-                ) from err
-
-        self._path = decoded_path
+                nodes.append(Node.decode(part))
+            except ValidationError as e:
+                raise ValidationError(f"Invalid node '{part}' in path: {path}") from e
+    
+        self._path = tuple(nodes)
 
     def __repr__(self) -> str:
         return f'{self.__class__.__name__}(path="{self.encode()}")'

@@ -36,5 +36,15 @@ def seed_from_mnemonic(words: str, passphrase: str) -> bytes:
     return Mnemonic.to_seed(expanded_words, passphrase)
 
 
-def key_from_seed(seed: bytes, account_path: str) -> bytes:
-    return HDPath(account_path).derive(seed)
+def key_from_seed(seed: bytes, account_path: str) ->bytes:
+    """Derive a private key from a seed using the specified BIP32 path.
+    
+    Args:
+        seed: The BIP39 seed bytes
+        account_path: The BIP32 derivation path (e.g. "m/44'/60'/0'/0/0")
+    
+    Returns:
+        The derived private key as bytes
+    """
+    path = HDPath.parse(account_path)
+    return path.derive_from_seed(seed)
