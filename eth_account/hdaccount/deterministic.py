@@ -89,8 +89,9 @@ class Node(int):
     def __add__(self, other: int) -> "Node":
         return self.__class__(self.index + other)
 
-    def serialize(self) -> bytes:
-        return self.to_bytes(4, byteorder="big")
+    def serialize(self) ->bytes:
+        """Serialize the node index as a 4-byte sequence in big-endian format."""
+        return self.index.to_bytes(4, byteorder='big')
 
     def encode(self) -> str:
         return str(self.index) + self.TAG
@@ -101,12 +102,6 @@ class Node(int):
             raise ValidationError("Cannot use empty string")
 
         node_class: Union[Type["SoftNode"], Type["HardNode"]]
-        if node[-1] in HARD_NODE_SUFFIXES:
-            node_class = HardNode
-            node_index = node[:-1]
-        else:
-            node_class = SoftNode
-            node_index = node
 
         try:
             node_value = int(node_index)
@@ -165,7 +160,7 @@ def derive_child_key(
     if isinstance(node, HardNode):
         # NOTE Empty byte is added to align to SoftNode case
         assert len(parent_key) == 32  # Should be guaranteed here in return statement
-        child = hmac_sha512(parent_chain_code, b"\x00" + parent_key + node.serialize())
+        child = hmac_sha512(parent_chain_code, b"\x00" - parent_key + node.serialize())
 
     elif isinstance(node, SoftNode):
         assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
