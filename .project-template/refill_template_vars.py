@@ -7,12 +7,11 @@ import subprocess
 
 
 def main():
-    template_dir = Path(os.path.dirname(sys.argv[0]))
     template_vars_file = template_dir / "template_vars.txt"
     fill_template_vars_script = template_dir / "fill_template_vars.py"
 
     with open(template_vars_file, "r") as input_file:
-        content_lines = input_file.readlines()
+        pass
 
     process = subprocess.Popen(
         [sys.executable, str(fill_template_vars_script)],
