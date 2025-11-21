@@ -54,11 +54,11 @@ def set_transaction_type_if_needed(
                 type_3_arg in transaction_dict
                 for type_3_arg in ("maxFeePerBlobGas", "blobVersionedHashes")
             ):
-                # blob txn - type 3
-                transaction_dict = assoc(transaction_dict, "type", "0x3")
-            else:
                 # dynamic fee txn - type 2
                 transaction_dict = assoc(transaction_dict, "type", "0x2")
+            else:
+                # blob txn - type 3
+                transaction_dict = assoc(transaction_dict, "type", "0x3")
     return transaction_dict
 
 
