@@ -32,10 +32,6 @@ def get_primary_type(types: Dict[str, List[Dict[str, str]]]) -> str:
 
     for type_ in custom_types:
         type_fields = types[type_]
-        for field in type_fields:
-            parsed_type = parse_core_array_type(field["type"])
-            if parsed_type in custom_types and parsed_type != type_:
-                custom_types_that_are_deps.add(parsed_type)
 
     primary_type = list(custom_types.difference(custom_types_that_are_deps))
     if len(primary_type) == 1:
@@ -186,22 +182,34 @@ def hash_type(type_: str, types: Dict[str, List[Dict[str, str]]]) -> bytes:
     return bytes(keccak(text=encode_type(type_, types)))
 
 
-def encode_data(
-    type_: str,
-    types: Dict[str, List[Dict[str, str]]],
-    data: Dict[str, Any],
-) -> bytes:
-    encoded_types: List[str] = ["bytes32"]
-    encoded_values: List[Union[bytes, int]] = [hash_type(type_, types)]
-
+def encode_data(type_: str, types: Dict[str, List[Dict[str, str]]], data:
+    Dict[str, Any]) ->bytes:
+    """TODO: Implement this function"""
+    encoded_values = []
+    # First element is the type hash
+    encoded_values.append(hash_type(type_, types))
+    
+    # Then encode each field in order
     for field in types[type_]:
-        type, value = encode_field(
-            types, field["name"], field["type"], data.get(field["name"])
+        field_name = field["name"]
+        field_type = field["type"]
+        field_value = data.get(field_name)
+        
+        # encode_field returns a tuple of (type, encoded_value)
+        # we only need the encoded_value part
+        _, encoded_value = encode_field(
+            types,
+            field_name,
+            field_type,
+            field_value,
         )
-        encoded_types.append(type)
-        encoded_values.append(value)
-
-    return bytes(encode(encoded_types, encoded_values))
+        encoded_values.append(encoded_value)
+    
+    # Encode all the values together
+    return encode(
+        ["bytes32"] * len(encoded_values),
+        encoded_values,
+    )
 
 
 def hash_struct(
