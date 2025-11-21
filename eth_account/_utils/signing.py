@@ -152,8 +152,15 @@ def sign_transaction_hash(
     return (v, r, s)
 
 
-def _pad_to_eth_word(bytes_val: bytes) -> Bytes32:
-    return bytes_val.rjust(32, b"\0")
+def _pad_to_eth_word(bytes_val: bytes) ->Bytes32:
+    """Pad the given bytes to 32 bytes, adding zeros to the front if needed.
+    If the input is longer than 32 bytes, returns the last 32 bytes."""
+    if len(bytes_val) > 32:
+        return bytes_val[-32:]
+    elif len(bytes_val) == 32:
+        return bytes_val
+    else:
+        return b'\x00' * (32 - len(bytes_val)) + bytes_val
 
 
 def to_bytes32(val: int) -> Bytes32:
