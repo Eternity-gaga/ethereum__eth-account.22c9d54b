@@ -150,11 +150,6 @@ def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
 
     # check if any extra keys were specified
     superfluous_keys = set(transaction_dict.keys()).difference(ALLOWED_TRANSACTION_KEYS)
-    if superfluous_keys:
-        raise TypeError(
-            "Transaction must not include unrecognized fields: "
-            f"{repr(superfluous_keys)}"
-        )
 
     # check for valid types in each field
     valid_fields: Dict[str, bool]
@@ -173,10 +168,6 @@ def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
 def chain_id_to_v(transaction_dict: TransactionDictType) -> Dict[str, Any]:
     # See EIP 155
     chain_id = transaction_dict.pop("chainId")
-    if chain_id is None:
-        return transaction_dict
-    else:
-        return dict(transaction_dict, v=chain_id, r=0, s=0)
 
 
 # type ignored because curry doesn't preserve typing
