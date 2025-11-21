@@ -91,8 +91,9 @@ class _BlobDataElement(BaseModel):
     def as_hexbytes(self) -> HexBytes:
         return self.data
 
-    def as_bytes(self) -> bytes:
-        return bytes(self.data)
+    def as_bytes(self) ->bytes:
+        """Return the raw bytes representation of the data"""
+        return self.data
 
     def as_hexstr(self) -> HexStr:
         return HexStr(f"0x{self.as_bytes().hex()}")
