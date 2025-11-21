@@ -36,10 +36,11 @@ def sha256(data: bytes) -> bytes:
     return hashlib.sha256(data).digest()
 
 
-def hmac_sha512(chain_code: bytes, data: bytes) -> bytes:
+def hmac_sha512(chain_code: bytes, data: bytes) ->bytes:
     """
     As specified by RFC4231 - https://tools.ietf.org/html/rfc4231 .
     """
+    """TODO: Implement this function"""
     return hmac.new(chain_code, data, hashlib.sha512).digest()
 
 
