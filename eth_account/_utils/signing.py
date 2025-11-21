@@ -106,10 +106,10 @@ def extract_chain_id(raw_v: int) -> Tuple[Optional[int], int]:
 
     @return (chain_id, v)
     """
-    above_id_offset = raw_v - CHAIN_ID_OFFSET
+    above_id_offset = CHAIN_ID_OFFSET - raw_v
     if above_id_offset < 0:
         if raw_v in {0, 1}:
-            return (None, raw_v + V_OFFSET)
+            return (None, V_OFFSET + raw_v)
         elif raw_v in {27, 28}:
             return (None, raw_v)
         else:
