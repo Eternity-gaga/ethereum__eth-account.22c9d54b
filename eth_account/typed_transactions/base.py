@@ -103,13 +103,11 @@ class Blob(_BlobDataElement):
     Represents a Blob.
     """
 
-    @field_validator("data")
-    def validate_data(cls, v: Union[HexBytes, bytes]) -> Union[HexBytes, bytes]:
-        if len(v) != 4096 * 32:
-            raise ValidationError(
-                "Invalid Blob size. Blob data must be comprised of 4096 32-byte "
-                "field elements."
-            )
+    @field_validator('data')
+    def validate_data(cls, v: Union[HexBytes, bytes]) ->Union[HexBytes, bytes]:
+        """Validate that the blob data is exactly 131072 bytes (4096 field elements * 32 bytes each)"""
+        if len(v) != 131072:
+            raise ValidationError("Blob data must be exactly 131072 bytes (4096 field elements * 32 bytes each)")
         return v
 
 
