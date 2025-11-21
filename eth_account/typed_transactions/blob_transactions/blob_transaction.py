@@ -152,39 +152,6 @@ class BlobTransaction(_TypedTransactionImplementation):
                 )
 
     @classmethod
-    def assert_valid_fields(
-        cls,
-        dictionary: Dict[str, Any],
-        has_blobs: bool = False,
-    ) -> None:
-        transaction_valid_values = merge(
-            LEGACY_TRANSACTION_VALID_VALUES,
-            {
-                "type": is_int_or_prefixed_hexstr,
-                "maxPriorityFeePerGas": is_int_or_prefixed_hexstr,
-                "maxFeePerGas": is_int_or_prefixed_hexstr,
-                "accessList": is_rpc_structured_access_list,
-                "maxFeePerBlobGas": is_int_or_prefixed_hexstr,
-            },
-        )
-        if not has_blobs:
-            transaction_valid_values[
-                "blobVersionedHashes"
-            ] = is_sequence_of_bytes_or_hexstr(item_bytes_size=32, can_be_empty=False)
-
-        if "v" in dictionary and dictionary["v"] == 0:
-            dictionary["v"] = "0x0"
-        valid_fields = apply_formatters_to_dict(
-            transaction_valid_values,
-            dictionary,
-        )  # type: Dict[str, Any]
-        if not all(valid_fields.values()):
-            invalid = {
-                key: dictionary[key] for key, valid in valid_fields.items() if not valid
-            }
-            raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
-
-    @classmethod
     def from_dict(
         cls,
         dictionary: Dict[str, Any],
@@ -232,40 +199,6 @@ class BlobTransaction(_TypedTransactionImplementation):
             dictionary=sanitized_dictionary,
             blobs=blobs,
         )
-
-    @classmethod
-    def from_bytes(cls, encoded_transaction: HexBytes) -> "BlobTransaction":
-        """
-        Builds a BlobTransaction from a signed encoded transaction.
-        """
-        if not isinstance(encoded_transaction, HexBytes):
-            raise TypeError(f"expected Hexbytes, got type: {type(encoded_transaction)}")
-        if not (
-            len(encoded_transaction) > 0
-            and encoded_transaction[0] == cls.transaction_type
-        ):
-            raise ValueError("unexpected input")
-
-        # Format is (0x03 || TransactionPayload)
-        # We strip the prefix, and RLP unmarshal the payload into our
-        # signed transaction serializer.
-        transaction_payload = encoded_transaction[1:]
-        try:
-            # Attempt to deserialize as a `PooledTransaction`, as defined in EIP-4844.
-            dictionary = cls._signed_pooled_transaction_serializer.from_bytes(  # type: ignore  # noqa: E501
-                transaction_payload
-            ).as_dict()
-        except rlp.exceptions.ObjectDeserializationError:
-            # If the deserialization fails, we attempt to deserialize as a
-            # `TransactionPayloadBody`, as defined in EIP-4844.
-            dictionary = cls._signed_transaction_serializer.from_bytes(  # type: ignore  # noqa: E501
-                transaction_payload
-            ).as_dict()
-
-        rpc_structured_dict = transaction_rlp_to_rpc_structure(dictionary)
-        rpc_structured_dict["type"] = cls.transaction_type
-        blobs = dictionary.get("blobs")
-        return cls.from_dict(rpc_structured_dict, blobs=blobs)
 
     def as_dict(self) -> Dict[str, Any]:
         """Returns this transaction as a dictionary."""
