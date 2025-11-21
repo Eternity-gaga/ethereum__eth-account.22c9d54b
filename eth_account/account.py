@@ -125,8 +125,8 @@ class Account(AccountLocalActions):
         cls._use_unaudited_hdwallet_features = True
 
     @combomethod
-    def create(self, extra_entropy: Union[str, bytes, int] = "") -> LocalAccount:
-        r"""
+    def create(self, extra_entropy: Union[str, bytes, int]='') ->LocalAccount:
+        """
         Creates a new private key, and returns it as a
         :class:`~eth_account.local.LocalAccount`.
 
@@ -149,9 +149,29 @@ class Account(AccountLocalActions):
             # They correspond to the same-named methods in Account.*
             # but without the private key argument
         """
-        extra_key_bytes = text_if_str(to_bytes, extra_entropy)
-        key_bytes = keccak(os.urandom(32) + extra_key_bytes)
-        return cast(LocalAccount, self.from_key(key_bytes))
+        extra_key_bytes = b''
+        if extra_entropy:
+            if isinstance(extra_entropy, str):
+                extra_key_bytes = extra_entropy.encode('utf-8')
+            elif isinstance(extra_entropy, bytes):
+                extra_key_bytes = extra_entropy
+            elif isinstance(extra_entropy, int):
+                extra_key_bytes = extra_entropy.to_bytes(32, 'big')
+            else:
+                raise TypeError("Extra entropy should be a string, bytes or int")
+
+        key_bytes = os.urandom(32)
+        if extra_key_bytes:
+            # XOR the extra entropy into the private key
+            extra_key_bytes = extra_key_bytes.ljust(32, b'\x00')[:32]
+            key_bytes = bytes(
+                key_byte ^ extra_byte
+                for key_byte, extra_byte
+                in zip(key_bytes, extra_key_bytes)
+            )
+
+        key = self._parse_private_key(key_bytes)
+        return LocalAccount(key, self)
 
     @staticmethod
     def decrypt(keyfile_json: Union[str, Dict[str, Any]], password: str) -> HexBytes:
