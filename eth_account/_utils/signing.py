@@ -167,11 +167,11 @@ def to_bytes32(val: int) -> Bytes32:
     )
 
 
-def sign_message_hash(
-    key: PrivateKey, msg_hash: Bytes32
-) -> Tuple[int, int, int, bytes]:
+def sign_message_hash(key: PrivateKey, msg_hash: Bytes32) ->Tuple[int, int,
+    int, bytes]:
+    """Sign a message hash with a private key and return signature components and bytes"""
     signature = key.sign_msg_hash(msg_hash)
     (v_raw, r, s) = signature.vrs
-    v = to_eth_v(v_raw)
-    eth_signature_bytes = to_bytes32(r) + to_bytes32(s) + to_bytes(v)
-    return (v, r, s, eth_signature_bytes)
+    v = v_raw + V_OFFSET  # Convert to Ethereum V
+    signature_bytes = signature.to_bytes()
+    return (v, r, s, signature_bytes)
