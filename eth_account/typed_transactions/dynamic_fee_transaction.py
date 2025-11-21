@@ -195,29 +195,6 @@ class DynamicFeeTransaction(_TypedTransactionImplementation):
         dictionary["type"] = self.__class__.transaction_type
         return dictionary
 
-    def hash(self) -> bytes:
-        """
-        Hashes this DynamicFeeTransaction to prepare it for signing.
-        As per the EIP-1559 specifications, the signature is a secp256k1 signature over
-        ``keccak256(0x02 || rlp([chainId, nonce, maxPriorityFeePerGas,
-        maxFeePerGas, gasLimit, to, value, data, accessList]))``
-        """
-        # Remove signature fields.
-        transaction_without_signature_fields = dissoc(self.dictionary, "v", "r", "s")
-        # RPC-structured transaction to rlp-structured transaction
-        rlp_structured_txn_without_sig_fields = transaction_rpc_to_rlp_structure(
-            transaction_without_signature_fields
-        )
-        rlp_serializer = self.__class__._unsigned_transaction_serializer
-        hash = pipe(
-            rlp_serializer.from_dict(rlp_structured_txn_without_sig_fields),  # type: ignore  # noqa: E501
-            lambda val: rlp.encode(val),  # rlp([...])
-            lambda val: bytes([self.__class__.transaction_type])
-            + val,  # (0x02 || rlp([...]))
-            keccak,  # keccak256(0x02 || rlp([...]))
-        )
-        return cast(bytes, hash)
-
     def payload(self) -> bytes:
         """
         Returns this transaction's payload as bytes.
