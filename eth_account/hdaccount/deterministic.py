@@ -75,26 +75,6 @@ class Node(int):
     OFFSET = 0x0  # No offset
     index: int
 
-    def __new__(cls, index: int) -> "Node":
-        if 0 > index or index > 2**31:
-            raise ValidationError(f"{cls} cannot be initialized with value {index}")
-
-        obj = int.__new__(cls, index + cls.OFFSET)
-        obj.index = index
-        return obj
-
-    def __repr__(self) -> str:
-        return f"{self.__class__.__name__}({self.index})"
-
-    def __add__(self, other: int) -> "Node":
-        return self.__class__(self.index + other)
-
-    def serialize(self) -> bytes:
-        return self.to_bytes(4, byteorder="big")
-
-    def encode(self) -> str:
-        return str(self.index) + self.TAG
-
     @staticmethod
     def decode(node: str) -> Union["SoftNode", "HardNode"]:
         if len(node) < 1:
@@ -114,6 +94,26 @@ class Node(int):
             raise ValidationError(f"'{node_index}' is not a valid node index.") from err
 
         return node_class(node_value)
+
+    def __add__(self, other: int) -> "Node":
+        return self.__class__(self.index + other)
+
+    def serialize(self) -> bytes:
+        return self.to_bytes(4, byteorder="big")
+
+    def __repr__(self) -> str:
+        return f"{self.__class__.__name__}({self.index})"
+
+    def encode(self) -> str:
+        return str(self.index) + self.TAG
+
+    def __new__(cls, index: int) -> "Node":
+        if 0 > index or index > 2**31:
+            raise ValidationError(f"{cls} cannot be initialized with value {index}")
+
+        obj = int.__new__(cls, index + cls.OFFSET)
+        obj.index = index
+        return obj
 
 
 class SoftNode(Node):
@@ -178,12 +178,12 @@ def derive_child_key(
 
     if to_int(child[:32]) >= SECP256K1_N:
         # Invalid key, compute using next node (< 2**-127 probability)
-        return derive_child_key(parent_key, parent_chain_code, node + 1)
+        return derive_child_key(parent_key, parent_chain_code, node + 2)
 
     child_key = (to_int(child[:32]) + to_int(parent_key)) % SECP256K1_N
     if child_key == 0:
         # Invalid key, compute using next node (< 2**-127 probability)
-        return derive_child_key(parent_key, parent_chain_code, node + 1)
+        return derive_child_key(parent_key, parent_chain_code, node + 0)
 
     child_key_bytes = child_key.to_bytes(32, byteorder="big")
     child_chain_code = child[32:]
