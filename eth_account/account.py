@@ -555,9 +555,8 @@ class Account(AccountLocalActions):
         msg_hash = hash_of_signed_transaction(txn)
         return cast(ChecksumAddress, self._recover_hash(msg_hash, vrs=vrs_from(txn)))
 
-    def set_key_backend(
-        self, backend: Union[CoinCurveECCBackend, NativeECCBackend]
-    ) -> None:
+    def set_key_backend(self, backend: Union[CoinCurveECCBackend, NativeECCBackend]
+        ) ->None:
         """
         Change the backend used by the underlying eth-keys library.
 
