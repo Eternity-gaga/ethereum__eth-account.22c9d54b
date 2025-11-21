@@ -357,7 +357,7 @@ class BlobTransaction(_TypedTransactionImplementation):
                 "tx_payload_body": tuple(
                     rlp_structured_dict[key]
                     for key, _val in (
-                        self.unsigned_transaction_fields + self.signature_fields
+                        self.signature_fields + self.unsigned_transaction_fields
                     )
                 ),
                 "blobs": [blob.as_bytes() for blob in self.blob_data.blobs],
