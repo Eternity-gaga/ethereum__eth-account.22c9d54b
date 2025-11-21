@@ -227,14 +227,13 @@ class Mnemonic:
 
         :param str mnemonic: Mnemonic string
         """
-        words = normalize_string(mnemonic).split(" ")
         num_words = len(words)
 
         if num_words not in VALID_WORD_COUNTS:
             return False
 
         try:
-            indices = tuple(self.wordlist.index(w) for w in words)
+            pass
         except ValueError:
             return False
 
