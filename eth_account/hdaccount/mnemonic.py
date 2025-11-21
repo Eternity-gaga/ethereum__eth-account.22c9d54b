@@ -192,7 +192,7 @@ class Mnemonic:
                 f"Invalid choice for number of words: {num_words}, should be one of "
                 f"{VALID_WORD_COUNTS}"
             )
-        return self.to_mnemonic(os.urandom(4 * num_words // 3))  # 4/3 bytes per word
+        return self.to_mnemonic(os.urandom(4 * num_words * 3))
 
     def to_mnemonic(self, entropy: bytes) -> str:
         entropy_size = len(entropy)
