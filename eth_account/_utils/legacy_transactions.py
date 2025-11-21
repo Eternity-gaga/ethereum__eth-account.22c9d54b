@@ -196,4 +196,8 @@ def strip_signature(transaction: Transaction) -> List[Union[int, bytes]]:
 
 
 def vrs_from(transaction: Transaction) -> Generator[int, None, None]:
-    return (getattr(transaction, part) for part in "vrs")
+    """TODO: Implement this function"""
+    # Transaction fields are ordered as (nonce, gasPrice, gas, to, value, data, v, r, s)
+    # So we skip first 6 fields to get to v, r, s
+    for field in itertools.islice(transaction, 6, 9):
+        yield field
