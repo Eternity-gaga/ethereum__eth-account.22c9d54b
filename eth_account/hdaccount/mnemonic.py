@@ -115,24 +115,26 @@ class Mnemonic:
         b'\x97ii\x07\x12\xf0$\x81\x98\xb6?\x07\x08t7\x18d\x87\xe1\x7f\xbe\xbaL\xb4i%\xeb\x12\xce\xe2h\x1c\xb2\x19\x13\xfb9wtoV\x9c\xb8\xdf;5\xba4X\xa3\xd6b`|\xdc\xb1\x10\xb0\xeeS\x86\x95\xd75'
     """  # noqa: E501
 
-    def __init__(self, raw_language: Union[Language, str] = Language.ENGLISH):
-        if isinstance(raw_language, str):
-            warnings.warn(
-                "The language parameter should be a Language enum, not a string. "
-                "This will be enforced in a future version.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-
-            language = raw_language.lower().replace(" ", "_")
-            languages = Mnemonic.list_languages()
-            if language not in languages:
-                raise ValidationError(
-                    f"Invalid language choice '{language}', must be one of {languages}"
-                )
+    def __init__(self, raw_language: Union[Language, str]=Language.ENGLISH):
+        """Initialize the Mnemonic instance with the specified language.
+    
+        Args:
+            raw_language: Either a Language enum or string representing the language.
+                         Defaults to English.
+        """
+        if isinstance(raw_language, Language):
+            self.language = raw_language.value
         else:
-            language = raw_language.value
-        self.language = language
+            self.language = raw_language
+    
+        # Validate the language exists
+        available_languages = self.list_languages()
+        if self.language not in available_languages:
+            raise ValidationError(
+                f"Language '{self.language}' is not available. "
+                f"Available languages: {available_languages}"
+            )
+    
         self.wordlist = get_wordlist(self.language)
 
     @staticmethod
