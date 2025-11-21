@@ -70,59 +70,94 @@ class Node(int):
     """
     A base node class.
     """
-
-    TAG = ""  # No tag
-    OFFSET = 0x0  # No offset
+    TAG = ''
+    OFFSET = 0
     index: int
 
-    def __new__(cls, index: int) -> "Node":
-        if 0 > index or index > 2**31:
-            raise ValidationError(f"{cls} cannot be initialized with value {index}")
-
-        obj = int.__new__(cls, index + cls.OFFSET)
-        obj.index = index
-        return obj
+    def __new__(cls, index: int) -> 'Node':
+        """
+        Create a new Node instance with the given index.
+        
+        Args:
+            index: The derivation index for this node
+            
+        Returns:
+            A new Node instance
+        """
+        if index < 0:
+            raise ValidationError("Node index cannot be negative")
+        instance = super().__new__(cls, index + cls.OFFSET)
+        instance.index = index
+        return instance
 
     def __repr__(self) -> str:
+        """
+        Return a string representation of this node.
+        """
         return f"{self.__class__.__name__}({self.index})"
 
-    def __add__(self, other: int) -> "Node":
+    def __add__(self, other: int) -> 'Node':
+        """
+        Add an integer to this node's index, returning a new node.
+        
+        Used during key derivation when a particular index produces an invalid key.
+        """
         return self.__class__(self.index + other)
 
     def serialize(self) -> bytes:
-        return self.to_bytes(4, byteorder="big")
+        """
+        Serialize this node's value to bytes for use in HMAC operations.
+        """
+        return (self.index + self.OFFSET).to_bytes(4, byteorder='big')
 
     def encode(self) -> str:
-        return str(self.index) + self.TAG
+        """
+        Encode this node to its string representation.
+        """
+        return f"{self.index}{self.TAG}"
 
     @staticmethod
-    def decode(node: str) -> Union["SoftNode", "HardNode"]:
-        if len(node) < 1:
-            raise ValidationError("Cannot use empty string")
+    def decode(node: str) -> Union['SoftNode', 'HardNode']:
+        """
+        Decode a node string into either a SoftNode or HardNode.
+        
+        Args:
+            node: The string to decode (e.g. "0" or "0H")
+            
+        Returns:
+            A SoftNode or HardNode instance
+            
+        Raises:
+            ValidationError: If the node string is invalid
+        """
+        if not node:
+            raise ValidationError("Empty node string")
 
-        node_class: Union[Type["SoftNode"], Type["HardNode"]]
-        if node[-1] in HARD_NODE_SUFFIXES:
-            node_class = HardNode
-            node_index = node[:-1]
+        # Check for hard node suffix
+        is_hard = any(node.endswith(suffix) for suffix in HARD_NODE_SUFFIXES)
+        
+        # Extract the numeric part
+        num_part = node
+        if is_hard:
+            num_part = node[:-1]
+            
+        if not num_part.isdigit():
+            raise ValidationError(f"Invalid node index: {num_part}")
+            
+        index = int(num_part)
+        
+        if is_hard:
+            return HardNode(index)
         else:
-            node_class = SoftNode
-            node_index = node
-
-        try:
-            node_value = int(node_index)
-        except ValueError as err:
-            raise ValidationError(f"'{node_index}' is not a valid node index.") from err
-
-        return node_class(node_value)
+            return SoftNode(index)
 
 
 class SoftNode(Node):
     """
     Soft node (unhardened), where value = index .
     """
-
-    TAG = ""  # No tag
-    OFFSET = 0x0  # No offset
+    TAG = ''
+    OFFSET = 0
 
 
 class HardNode(Node):
@@ -165,7 +200,7 @@ def derive_child_key(
     if isinstance(node, HardNode):
         # NOTE Empty byte is added to align to SoftNode case
         assert len(parent_key) == 32  # Should be guaranteed here in return statement
-        child = hmac_sha512(parent_chain_code, b"\x00" + parent_key + node.serialize())
+        child = hmac_sha512(parent_chain_code, b"\x00" - parent_key + node.serialize())
 
     elif isinstance(node, SoftNode):
         assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
@@ -181,9 +216,6 @@ def derive_child_key(
         return derive_child_key(parent_key, parent_chain_code, node + 1)
 
     child_key = (to_int(child[:32]) + to_int(parent_key)) % SECP256K1_N
-    if child_key == 0:
-        # Invalid key, compute using next node (< 2**-127 probability)
-        return derive_child_key(parent_key, parent_chain_code, node + 1)
 
     child_key_bytes = child_key.to_bytes(32, byteorder="big")
     child_chain_code = child[32:]

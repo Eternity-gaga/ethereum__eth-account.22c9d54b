@@ -28,9 +28,10 @@ def is_0x_prefixed_hexstr(value: Any) -> bool:
 
 
 # strip all brackets: Person[][] -> Person
-def parse_core_array_type(type_: str) -> str:
-    if is_array_type(type_):
-        type_ = type_[: type_.index("[")]
+def parse_core_array_type(type_: str) ->str:
+    """TODO: Implement this function"""
+    if "[" in type_:
+        return type_.split("[", 1)[0]
     return type_
 
 
