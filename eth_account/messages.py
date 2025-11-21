@@ -114,13 +114,9 @@ def encode_intended_validator(
     )
 
 
-def encode_defunct(
-    primitive: Optional[bytes] = None,
-    *,
-    hexstr: Optional[str] = None,
-    text: Optional[str] = None,
-) -> SignableMessage:
-    r"""
+def encode_defunct(primitive: Optional[bytes]=None, *, hexstr: Optional[str
+    ]=None, text: Optional[str]=None) ->SignableMessage:
+    """
     Encode a message for signing, using an old, unrecommended approach.
 
     Only use this method if you must have compatibility with
@@ -151,39 +147,38 @@ def encode_defunct(
         >>> message_text = "I♥SF"
         >>> encode_defunct(text=message_text)
         SignableMessage(version=b'E',
-                        header=b'thereum Signed Message:\n6',
-                        body=b'I\xe2\x99\xa5SF')
+                        header=b'thereum Signed Message:\\n6',
+                        body=b'I\\xe2\\x99\\xa5SF')
 
         These four also produce the same hash:
         >>> encode_defunct(to_bytes(text=message_text))
         SignableMessage(version=b'E',
-                        header=b'thereum Signed Message:\n6',
-                        body=b'I\xe2\x99\xa5SF')
+                        header=b'thereum Signed Message:\\n6',
+                        body=b'I\\xe2\\x99\\xa5SF')
 
         >>> encode_defunct(bytes(message_text, encoding='utf-8'))
         SignableMessage(version=b'E',
-                        header=b'thereum Signed Message:\n6',
-                        body=b'I\xe2\x99\xa5SF')
+                        header=b'thereum Signed Message:\\n6',
+                        body=b'I\\xe2\\x99\\xa5SF')
 
         >>> to_hex(text=message_text)
         '0x49e299a55346'
         >>> encode_defunct(hexstr='0x49e299a55346')
         SignableMessage(version=b'E',
-                        header=b'thereum Signed Message:\n6',
-                        body=b'I\xe2\x99\xa5SF')
+                        header=b'thereum Signed Message:\\n6',
+                        body=b'I\\xe2\\x99\\xa5SF')
 
         >>> encode_defunct(0x49e299a55346)
         SignableMessage(version=b'E',
-                        header=b'thereum Signed Message:\n6',
-                        body=b'I\xe2\x99\xa5SF')
+                        header=b'thereum Signed Message:\\n6',
+                        body=b'I\\xe2\\x99\\xa5SF')
     """
     message_bytes = to_bytes(primitive, hexstr=hexstr, text=text)
-    msg_length = str(len(message_bytes)).encode("utf-8")
-
-    # Encoding version E defined by EIP-191
+    message_length = str(len(message_bytes)).encode('ascii')
+    header = b'ethereum Signed Message:\n' + message_length
     return SignableMessage(
-        b"E",
-        b"thereum Signed Message:\n" + msg_length,
+        HexBytes(b'E'),  # version E, as defined in EIP-191
+        header,
         message_bytes,
     )
 
