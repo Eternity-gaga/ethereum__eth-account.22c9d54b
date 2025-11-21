@@ -33,38 +33,16 @@ def _replace(pattern, replacement, project_root):
 
 
 def main():
-    project_root = Path(os.path.realpath(sys.argv[0])).parent.parent
-
-    module_name = input("What is your python module name? ")
-
-    pypi_input = input(f"What is your pypi package name? (default: {module_name}) ")
-    pypi_name = pypi_input or module_name
-
-    repo_input = input(f"What is your github project name? (default: {pypi_name}) ")
-    repo_name = repo_input or pypi_name
-
-    rtd_input = input(
-        f"What is your readthedocs.org project name? (default: {pypi_name}) "
-    )
-    rtd_name = rtd_input or pypi_name
-
-    project_input = input(
-        f"What is your project name (ex: at the top of the README)? (default: {repo_name}) "
-    )
-    project_name = project_input or repo_name
-
-    short_description = input("What is a one-liner describing the project? ")
-
-    _replace("<MODULE_NAME>", module_name, project_root)
-    _replace("<PYPI_NAME>", pypi_name, project_root)
-    _replace("<REPO_NAME>", repo_name, project_root)
-    _replace("<RTD_NAME>", rtd_name, project_root)
-    _replace("<PROJECT_NAME>", project_name, project_root)
-    _replace("<SHORT_DESCRIPTION>", short_description, project_root)
-
-    os.makedirs(project_root / module_name, exist_ok=True)
-    Path(project_root / module_name / "__init__.py").touch()
-    Path(project_root / module_name / "py.typed").touch()
+    """TODO: Implement this function"""
+    if len(sys.argv) < 3:
+        print("Usage: python script.py <pattern> <replacement> [project_root]")
+        sys.exit(1)
+    
+    pattern = sys.argv[1]
+    replacement = sys.argv[2]
+    project_root = sys.argv[3] if len(sys.argv) > 3 else os.getcwd()
+    
+    _replace(pattern, replacement, project_root)
 
 
 if __name__ == "__main__":
