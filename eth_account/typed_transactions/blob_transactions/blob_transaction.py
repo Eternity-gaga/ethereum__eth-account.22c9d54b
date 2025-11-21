@@ -296,8 +296,6 @@ class BlobTransaction(_TypedTransactionImplementation):
         maxFeePerGas, gasLimit, to, value, data, accessList, maxFeePerBlobGas,
         blobVersionedHashes]))``.
         """
-        # Remove signature fields.
-        transaction_without_signature_fields = dissoc(self.dictionary, "v", "r", "s")
         # RPC-structured transaction to rlp-structured transaction
         rlp_structured_txn_without_sig_fields = transaction_rpc_to_rlp_structure(
             transaction_without_signature_fields
