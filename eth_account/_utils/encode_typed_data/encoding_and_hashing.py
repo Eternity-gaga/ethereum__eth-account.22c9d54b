@@ -170,14 +170,6 @@ def encode_type(type_: str, types: Dict[str, List[Dict[str, str]]]) -> str:
         unsorted_deps.remove(type_)
 
     deps = [type_] + sorted(list(unsorted_deps))
-    for type_ in deps:
-        children_list = []
-        for child in types[type_]:
-            child_type = child["type"]
-            child_name = child["name"]
-            children_list.append(f"{child_type} {child_name}")
-
-        result += f"{type_}({','.join(children_list)})"
 
     return result
 
