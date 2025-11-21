@@ -103,7 +103,7 @@ from eth_account.types import (
 VRS = TypeVar("VRS", bytes, HexStr, int)
 
 
-class Account(AccountLocalActions):
+class Account():
     """
     The primary entry point for working with Ethereum private keys.
 
