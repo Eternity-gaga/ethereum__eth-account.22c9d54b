@@ -168,9 +168,7 @@ class BlobTransaction(_TypedTransactionImplementation):
             },
         )
         if not has_blobs:
-            transaction_valid_values[
-                "blobVersionedHashes"
-            ] = is_sequence_of_bytes_or_hexstr(item_bytes_size=32, can_be_empty=False)
+            pass
 
         if "v" in dictionary and dictionary["v"] == 0:
             dictionary["v"] = "0x0"
@@ -179,9 +177,6 @@ class BlobTransaction(_TypedTransactionImplementation):
             dictionary,
         )  # type: Dict[str, Any]
         if not all(valid_fields.values()):
-            invalid = {
-                key: dictionary[key] for key, valid in valid_fields.items() if not valid
-            }
             raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
 
     @classmethod
