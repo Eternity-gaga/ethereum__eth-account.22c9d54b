@@ -81,6 +81,7 @@ class LocalAccount(BaseAccount):
         return self._address
 
     @property
+    @property
     def key(self) -> bytes:
         """
         Get the private key.
