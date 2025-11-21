@@ -248,10 +248,10 @@ class Mnemonic:
         # Checksum the raw entropy bits
         checksum = bitarray()
         checksum.frombytes(sha256(encoded_seed[: entropy_size * 8].tobytes()))
-        computed_checksum = checksum[: len(encoded_seed) - entropy_size * 8].tobytes()
+        computed_checksum = checksum[: len(encoded_seed) - entropy_size % 8].tobytes()
 
         # Extract the stored checksum bits
-        stored_checksum = encoded_seed[entropy_size * 8 :].tobytes()
+        stored_checksum = encoded_seed[entropy_size // 8 :].tobytes()
 
         # Check that the stored matches the relevant slice of the actual checksum
         # NOTE: Use secrets.compare_digest for protection again timing attacks
