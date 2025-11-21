@@ -117,260 +117,35 @@ class Account(AccountLocalActions):
 
     _default_kdf: KDFType = validate_and_set_default_kdf()
 
-    @classmethod
-    def enable_unaudited_hdwallet_features(cls) -> None:
-        """
-        Use this flag to enable unaudited HD Wallet features.
-        """
-        cls._use_unaudited_hdwallet_features = True
-
     @combomethod
-    def create(self, extra_entropy: Union[str, bytes, int] = "") -> LocalAccount:
-        r"""
-        Creates a new private key, and returns it as a
-        :class:`~eth_account.local.LocalAccount`.
-
-        :param extra_entropy: Add extra randomness to whatever randomness your OS
-          can provide
-        :type extra_entropy: str or bytes or int
-        :returns: an object with private key and convenience methods
-
-        .. code-block:: python
-
-            >>> from eth_account import Account
-            >>> acct = Account.create('KEYSMASH FJAFJKLDSKF7JKFDJ 1530')
-            >>> acct.address
-            '0x5ce9454909639D2D17A3F753ce7d93fa0b9aB12E'
-            >>> acct.key
-            HexBytes('0x8676e9a8c86c8921e922e61e0bb6e9e9689aad4c99082620610b00140e5f21b8')
-
-            # These methods are also available: sign_message(), sign_transaction(),
-            # encrypt().
-            # They correspond to the same-named methods in Account.*
-            # but without the private key argument
+    def recover_transaction(
+        self, serialized_transaction: Union[HexStr, bytes, int]
+    ) -> ChecksumAddress:
         """
-        extra_key_bytes = text_if_str(to_bytes, extra_entropy)
-        key_bytes = keccak(os.urandom(32) + extra_key_bytes)
-        return cast(LocalAccount, self.from_key(key_bytes))
+        Get the address of the account that signed this transaction.
 
-    @staticmethod
-    def decrypt(keyfile_json: Union[str, Dict[str, Any]], password: str) -> HexBytes:
-        """
-        Decrypts a private key.
-
-        The key may have been encrypted using an Ethereum client or
-        :meth:`~Account.encrypt`.
-
-        :param keyfile_json: The encrypted key
-        :type keyfile_json: dict or str
-        :param str password: The password that was used to encrypt the key
-        :returns: the raw private key
-        :rtype: ~hexbytes.main.HexBytes
+        :param serialized_transaction: the complete signed transaction
+        :type serialized_transaction: hex str, bytes or int
+        :returns: address of signer, hex-encoded & checksummed
+        :rtype: ChecksumAddress
 
         .. doctest:: python
 
-            >>> encrypted = {
-            ... 'address': '5ce9454909639D2D17A3F753ce7d93fa0b9aB12E',
-            ... 'crypto': {'cipher': 'aes-128-ctr',
-            ...  'cipherparams': {'iv': '482ef54775b0cc59f25717711286f5c8'},
-            ...  'ciphertext': 'cb636716a9fd46adbb31832d964df2082536edd5399a3393327dc89b0193a2be',
-            ...  'kdf': 'scrypt',
-            ...  'kdfparams': {},
-            ...  'kdfparams': {'dklen': 32,
-            ...                'n': 262144,
-            ...                'p': 8,
-            ...                'r': 1,
-            ...                'salt': 'd3c9a9945000fcb6c9df0f854266d573'},
-            ...  'mac': '4f626ec5e7fea391b2229348a65bfef532c2a4e8372c0a6a814505a350a7689d'},
-            ... 'id': 'b812f3f9-78cc-462a-9e89-74418aa27cb0',
-            ... 'version': 3}
-            >>> Account.decrypt(encrypted, 'password')
-            HexBytes('0xb25c7db31feed9122727bf0939dc769a96564b2de4c4726d035b36ecf1e5b364')
-
+            >>> raw_transaction = '0xf86a8086d55698372431831e848094f0109fc8df283027b6285cc889f5aa624eac1f55843b9aca008025a009ebb6ca057a0535d6186462bc0b465b561c94a295bdb0621fc19208ab149a9ca0440ffd775ce91a833ab410777204d5341a6f9fa91216a6f3ee2c051fea6a0428'
+            >>> Account.recover_transaction(raw_transaction)
+            '0x2c7536E3605D9C16a7a3D7b1898e529396a65c23'
         """  # noqa: E501
-        if isinstance(keyfile_json, str):
-            keyfile = json.loads(keyfile_json)
-        elif is_dict(keyfile_json):
-            keyfile = keyfile_json
-        else:
-            raise TypeError(
-                "The keyfile should be supplied as a JSON string, or a dictionary."
-            )
-        password_bytes = text_if_str(to_bytes, password)
-        # type ignored because eth_keyfile appears to be using the wrong type for
-        # the password arg.
-        # once fixed there, this should error and can be removed
-        return HexBytes(decode_keyfile_json(keyfile, password_bytes))  # type: ignore[arg-type]  # noqa: E501
+        txn_bytes = HexBytes(serialized_transaction)
+        if len(txn_bytes) > 0 and txn_bytes[0] <= 0x7F:
+            # We are dealing with a typed transaction.
+            typed_transaction = TypedTransaction.from_bytes(txn_bytes)
+            msg_hash = typed_transaction.hash()
+            vrs = typed_transaction.vrs()
+            return cast(ChecksumAddress, self._recover_hash(msg_hash, vrs=vrs))
 
-    @classmethod
-    def encrypt(
-        cls,
-        private_key: PrivateKeyType,
-        password: str,
-        kdf: Optional[KDFType] = None,
-        iterations: Optional[int] = None,
-    ) -> Dict[str, Any]:
-        """
-        Creates a dictionary with an encrypted version of your private key.
-        To import this keyfile into Ethereum clients like geth and parity:
-        encode this dictionary with :func:`json.dumps` and save it to disk where your
-        client keeps key files.
-
-        :param private_key: The raw private key
-        :type private_key: hex str, bytes, int or :class:`eth_keys.datatypes.PrivateKey`
-        :param str password: The password which you will need to unlock the account
-          in your client
-        :param str kdf: The key derivation function to use when encrypting your
-          private key
-        :param int iterations: The work factor for the key derivation function
-        :returns: The data to use in your encrypted file
-        :rtype: dict
-
-        If kdf is not set, the default key derivation function falls back to the
-        environment variable :envvar:`ETH_ACCOUNT_KDF`. If that is not set, then
-        'scrypt' will be used as the default.
-
-        .. doctest:: python
-
-            >>> from pprint import pprint
-            >>> encrypted = Account.encrypt(
-            ...     0xb25c7db31feed9122727bf0939dc769a96564b2de4c4726d035b36ecf1e5b364,
-            ...     'password'
-            ... )
-            >>> pprint(encrypted)
-            {'address': '5ce9454909639D2D17A3F753ce7d93fa0b9aB12E',
-             'crypto': {'cipher': 'aes-128-ctr',
-                        'cipherparams': {'iv': '...'},
-                        'ciphertext': '...',
-                        'kdf': 'scrypt',
-                        'kdfparams': {'dklen': 32,
-                                      'n': 262144,
-                                      'p': 1,
-                                      'r': 8,
-                                      'salt': '...'},
-                        'mac': '...'},
-             'id': '...',
-             'version': 3}
-
-            >>> with open('my-keyfile', 'w') as f: # doctest: +SKIP
-            ...    f.write(json.dumps(encrypted))
-        """
-        if isinstance(private_key, keys.PrivateKey):
-            key_bytes = private_key.to_bytes()
-        else:
-            key_bytes = HexBytes(private_key)
-
-        if kdf is None:
-            kdf = cls._default_kdf
-
-        password_bytes = text_if_str(to_bytes, password)
-        assert len(key_bytes) == 32
-
-        # type ignored because eth_keyfile appears to be using the wrong type for
-        # the password arg.
-        # once fixed there, this should error and can be removed
-        return create_keyfile_json(
-            key_bytes, password_bytes, kdf=kdf, iterations=iterations  # type: ignore[arg-type]  # noqa: E501
-        )
-
-    @combomethod
-    def from_key(self, private_key: PrivateKeyType) -> LocalAccount:
-        r"""
-        Returns a convenient object for working with the given private key.
-
-        :param private_key: The raw private key
-        :type private_key: hex str, bytes, int or :class:`eth_keys.datatypes.PrivateKey`
-        :return: object with methods for signing and encrypting
-        :rtype: LocalAccount
-
-        .. doctest:: python
-
-            >>> acct = Account.from_key(
-            ... 0xb25c7db31feed9122727bf0939dc769a96564b2de4c4726d035b36ecf1e5b364)
-            >>> acct.address
-            '0x5ce9454909639D2D17A3F753ce7d93fa0b9aB12E'
-            >>> acct.key
-            HexBytes('0xb25c7db31feed9122727bf0939dc769a96564b2de4c4726d035b36ecf1e5b364')
-
-            # These methods are also available: sign_message(), sign_transaction(),
-            # encrypt(). They correspond to the same-named methods in Account.*
-            # but without the private key argument
-        """
-        key = self._parse_private_key(private_key)
-        return LocalAccount(key, self)
-
-    @combomethod
-    def from_mnemonic(
-        self,
-        mnemonic: str,
-        passphrase: str = "",
-        account_path: str = ETHEREUM_DEFAULT_PATH,
-    ) -> LocalAccount:
-        """
-        Generate an account from a mnemonic.
-
-        .. CAUTION:: This feature is experimental, unaudited, and likely to change soon
-
-        :param str mnemonic: space-separated list of BIP39 mnemonic seed words
-        :param str passphrase: Optional passphrase used to encrypt the mnemonic
-        :param str account_path: Specify an alternate HD path for deriving the seed
-            using BIP32 HD wallet key derivation.
-        :return: object with methods for signing and encrypting
-        :rtype: LocalAccount
-
-        .. doctest:: python
-
-            >>> from eth_account import Account
-            >>> Account.enable_unaudited_hdwallet_features()
-            >>> acct = Account.from_mnemonic(
-            ...  "coral allow abandon recipe top tray caught video climb similar "
-            ...  "prepare bracket antenna rubber announce gauge volume "
-            ...  "hub hood burden skill immense add acid")
-            >>> acct.address
-            '0x9AdA5dAD14d925f4df1378409731a9B71Bc8569d'
-
-            # These methods are also available: sign_message(), sign_transaction(),
-            #  encrypt(). They correspond to the same-named methods in Account.*
-            # but without the private key argument
-
-        Or, generate multiple accounts from a mnemonic.
-
-             >>> from eth_account import Account
-             >>> Account.enable_unaudited_hdwallet_features()
-             >>> iterator = 0
-             >>> for i in range(10):
-             ...     acct = Account.from_mnemonic(
-             ...         "health embark april buyer eternal leopard "
-             ...         "want before nominee head thing tackle",
-             ...         account_path=f"m/44'/60'/0'/0/{iterator}")
-             ...     iterator = iterator + 1
-             ...     acct.address
-             '0x61Cc15522D06983Ac7aADe23f9d5433d38e78195'
-             '0x1240460F6E370f28079E5F9B52f9DcB759F051b7'
-             '0xd30dC9f996539826C646Eb48bb45F6ee1D1474af'
-             '0x47e64beb58c9A469c5eD086aD231940676b44e7C'
-             '0x6D39032ffEF9987988a069F52EFe4d95D0770555'
-             '0x3836A6530D1889853b047799Ecd8827255072e77'
-             '0xed5490dEfF8d8FfAe45cb4066C3daC7C6BFF6a22'
-             '0xf04F9Ff322799253bcC6B12762AD127570a092c5'
-             '0x900F7fa9fbe85BB25b6cdB94Da24D807f7feb213'
-             '0xa248e118b0D19010387b1B768686cd9B473FA137'
-
-        .. CAUTION:: For the love of Bob please do not use this mnemonic,
-                     it is for testing purposes only.
-
-        """
-        if not self._use_unaudited_hdwallet_features:
-            raise AttributeError(
-                "The use of the Mnemonic features of Account is disabled by "
-                "default until its API stabilizes. To use these features, please "
-                "enable them by running `Account.enable_unaudited_hdwallet_features()` "
-                "and try again."
-            )
-        seed = seed_from_mnemonic(mnemonic, passphrase)
-        private_key = key_from_seed(seed, account_path)
-        key = self._parse_private_key(private_key)
-        return LocalAccount(key, self)
+        txn = Transaction.from_bytes(txn_bytes)
+        msg_hash = hash_of_signed_transaction(txn)
+        return cast(ChecksumAddress, self._recover_hash(msg_hash, vrs=vrs_from(txn)))
 
     @combomethod
     def create_with_mnemonic(
@@ -427,6 +202,31 @@ class Account(AccountLocalActions):
             )
         mnemonic = generate_mnemonic(num_words, language)
         return self.from_mnemonic(mnemonic, passphrase, account_path), mnemonic
+
+    @combomethod
+    def _recover_hash(
+        self,
+        message_hash: Hash32,
+        vrs: Optional[Tuple[VRS, VRS, VRS]] = None,
+        signature: Optional[bytes] = None,
+    ) -> ChecksumAddress:
+        hash_bytes = HexBytes(message_hash)
+        if len(hash_bytes) != 32:
+            raise ValueError("The message hash must be exactly 32-bytes")
+        if vrs is not None:
+            v, r, s = map(hexstr_if_str(to_int), vrs)
+            v_standard = to_standard_v(v)
+            signature_obj = self._keys.Signature(vrs=(v_standard, r, s))
+        elif signature is not None:
+            signature_bytes = HexBytes(signature)
+            signature_bytes_standard = to_standard_signature_bytes(signature_bytes)
+            signature_obj = self._keys.Signature(
+                signature_bytes=signature_bytes_standard
+            )
+        else:
+            raise TypeError("You must supply the vrs tuple or the signature bytes")
+        pubkey = signature_obj.recover_public_key_from_msg_hash(hash_bytes)
+        return pubkey.to_checksum_address()
 
     @combomethod
     def recover_message(
@@ -501,74 +301,219 @@ class Account(AccountLocalActions):
         return cast(ChecksumAddress, self._recover_hash(message_hash, vrs, signature))
 
     @combomethod
-    def _recover_hash(
+    def sign_typed_data(
         self,
-        message_hash: Hash32,
-        vrs: Optional[Tuple[VRS, VRS, VRS]] = None,
-        signature: Optional[bytes] = None,
-    ) -> ChecksumAddress:
-        hash_bytes = HexBytes(message_hash)
-        if len(hash_bytes) != 32:
-            raise ValueError("The message hash must be exactly 32-bytes")
-        if vrs is not None:
-            v, r, s = map(hexstr_if_str(to_int), vrs)
-            v_standard = to_standard_v(v)
-            signature_obj = self._keys.Signature(vrs=(v_standard, r, s))
-        elif signature is not None:
-            signature_bytes = HexBytes(signature)
-            signature_bytes_standard = to_standard_signature_bytes(signature_bytes)
-            signature_obj = self._keys.Signature(
-                signature_bytes=signature_bytes_standard
-            )
-        else:
-            raise TypeError("You must supply the vrs tuple or the signature bytes")
-        pubkey = signature_obj.recover_public_key_from_msg_hash(hash_bytes)
-        return pubkey.to_checksum_address()
+        private_key: PrivateKeyType,
+        domain_data: Optional[Dict[str, Any]] = None,
+        message_types: Optional[Dict[str, Any]] = None,
+        message_data: Optional[Dict[str, Any]] = None,
+        full_message: Optional[Dict[str, Any]] = None,
+    ) -> SignedMessage:
+        r"""
+        Sign the provided EIP-712 message with the provided key.
 
-    @combomethod
-    def recover_transaction(
-        self, serialized_transaction: Union[HexStr, bytes, int]
-    ) -> ChecksumAddress:
-        """
-        Get the address of the account that signed this transaction.
+        :param private_key: the key to sign the message with
+        :param domain_data: EIP712 domain data
+        :param message_types: custom types used by the `value` data
+        :param message_data: data to be signed
+        :param full_message: a dict containing all data and types
+        :type private_key: hex str, bytes, int or :class:`eth_keys.datatypes.PrivateKey`
+        :type domain_data: dict
+        :type message_types: dict
+        :type message_data: dict
+        :type full_message: dict
+        :returns: Various details about the signature - most importantly the
+            fields: v, r, and s
+        :rtype: ~eth_account.datastructures.SignedMessage
 
-        :param serialized_transaction: the complete signed transaction
-        :type serialized_transaction: hex str, bytes or int
-        :returns: address of signer, hex-encoded & checksummed
-        :rtype: ChecksumAddress
+        You may supply the information to be encoded in one of two ways:
+
+        As exactly three arguments:
+
+            - ``domain_data``, a dict of the EIP-712 domain data
+            - ``message_types``, a dict of custom types (do not include a ``EIP712Domain``
+              key)
+            - ``message_data``, a dict of the data to be signed
+
+        Or as a single argument:
+
+            - ``full_message``, a dict containing the following keys:
+                - ``types``, a dict of custom types (may include a ``EIP712Domain`` key)
+                - ``primaryType``, (optional) a string of the primary type of the message
+                - ``domain``, a dict of the EIP-712 domain data
+                - ``message``, a dict of the data to be signed
+
+        .. WARNING:: Note that this code has not gone through an external audit, and
+            the test cases are incomplete.
+
+        See documentation for :meth:`~eth_account.messages.encode_typed_data` for usage details
+
+        See the `EIP-712 spec <https://eips.ethereum.org/EIPS/eip-712>`_ for more information.
 
         .. doctest:: python
 
-            >>> raw_transaction = '0xf86a8086d55698372431831e848094f0109fc8df283027b6285cc889f5aa624eac1f55843b9aca008025a009ebb6ca057a0535d6186462bc0b465b561c94a295bdb0621fc19208ab149a9ca0440ffd775ce91a833ab410777204d5341a6f9fa91216a6f3ee2c051fea6a0428'
-            >>> Account.recover_transaction(raw_transaction)
-            '0x2c7536E3605D9C16a7a3D7b1898e529396a65c23'
+            >>> # examples of basic usage
+            >>> from eth_account import Account
+            >>> # 3-argument usage
+
+            >>> # all domain properties are optional
+            >>> domain_data = {
+            ...     "name": "Ether Mail",
+            ...     "version": "1",
+            ...     "chainId": 1,
+            ...     "verifyingContract": "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC",
+            ...     "salt": b"decafbeef",
+            ... }
+            >>> # custom types
+            >>> message_types = {
+            ...     "Person": [
+            ...         {"name": "name", "type": "string"},
+            ...         {"name": "wallet", "type": "address"},
+            ...     ],
+            ...     "Mail": [
+            ...         {"name": "from", "type": "Person"},
+            ...         {"name": "to", "type": "Person"},
+            ...         {"name": "contents", "type": "string"},
+            ...     ],
+            ... }
+            >>> # the data to be signed
+            >>> message_data = {
+            ...     "from": {
+            ...         "name": "Cow",
+            ...         "wallet": "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826",
+            ...     },
+            ...     "to": {
+            ...         "name": "Bob",
+            ...         "wallet": "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB",
+            ...     },
+            ...     "contents": "Hello, Bob!",
+            ... }
+            >>> key = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            >>> signed_message = Account.sign_typed_data(key, domain_data, message_types, message_data)
+            >>> signed_message.message_hash
+            HexBytes('0xc5bb16ccc59ae9a3ad1cb8343d4e3351f057c994a97656e1aff8c134e56f7530')
+
+            >>> # 1-argument usage
+
+            >>> # all domain properties are optional
+            >>> full_message = {
+            ...     "types": {
+            ...         "EIP712Domain": [
+            ...             {"name": "name", "type": "string"},
+            ...             {"name": "version", "type": "string"},
+            ...             {"name": "chainId", "type": "uint256"},
+            ...             {"name": "verifyingContract", "type": "address"},
+            ...             {"name": "salt", "type": "bytes32"},
+            ...         ],
+            ...         "Person": [
+            ...             {"name": "name", "type": "string"},
+            ...             {"name": "wallet", "type": "address"},
+            ...         ],
+            ...         "Mail": [
+            ...             {"name": "from", "type": "Person"},
+            ...             {"name": "to", "type": "Person"},
+            ...             {"name": "contents", "type": "string"},
+            ...         ],
+            ...     },
+            ...     "primaryType": "Mail",
+            ...     "domain": {
+            ...         "name": "Ether Mail",
+            ...         "version": "1",
+            ...         "chainId": 1,
+            ...         "verifyingContract": "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC",
+            ...         "salt": b"decafbeef"
+            ...     },
+            ...     "message": {
+            ...         "from": {
+            ...             "name": "Cow",
+            ...             "wallet": "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826"
+            ...         },
+            ...         "to": {
+            ...             "name": "Bob",
+            ...             "wallet": "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB"
+            ...         },
+            ...         "contents": "Hello, Bob!",
+            ...     },
+            ... }
+            >>> signed_message_2 = Account.sign_typed_data(key, full_message=full_message)
+            >>> signed_message_2.message_hash
+            HexBytes('0xc5bb16ccc59ae9a3ad1cb8343d4e3351f057c994a97656e1aff8c134e56f7530')
+            >>> signed_message_2 == signed_message
+            True
+
+        .. _EIP-712: https://eips.ethereum.org/EIPS/eip-712
         """  # noqa: E501
-        txn_bytes = HexBytes(serialized_transaction)
-        if len(txn_bytes) > 0 and txn_bytes[0] <= 0x7F:
-            # We are dealing with a typed transaction.
-            typed_transaction = TypedTransaction.from_bytes(txn_bytes)
-            msg_hash = typed_transaction.hash()
-            vrs = typed_transaction.vrs()
-            return cast(ChecksumAddress, self._recover_hash(msg_hash, vrs=vrs))
+        signable_message = encode_typed_data(
+            domain_data,
+            message_types,
+            message_data,
+            full_message,
+        )
+        message_hash = _hash_eip191_message(signable_message)
+        return cast(SignedMessage, self._sign_hash(message_hash, private_key))
 
-        txn = Transaction.from_bytes(txn_bytes)
-        msg_hash = hash_of_signed_transaction(txn)
-        return cast(ChecksumAddress, self._recover_hash(msg_hash, vrs=vrs_from(txn)))
-
-    def set_key_backend(
-        self, backend: Union[CoinCurveECCBackend, NativeECCBackend]
-    ) -> None:
+    @classmethod
+    def enable_unaudited_hdwallet_features(cls) -> None:
         """
-        Change the backend used by the underlying eth-keys library.
-
-        *(The default is fine for most users)*
-
-        :param backend: any backend that works in
-            `eth_keys.KeyApi(backend)
-            <https://github.com/ethereum/eth-keys/#keyapibackendnone>`_
-
+        Use this flag to enable unaudited HD Wallet features.
         """
-        self._keys = KeyAPI(backend)
+        cls._use_unaudited_hdwallet_features = True
+
+    @combomethod
+    def _parse_private_key(
+        self,
+        key: PrivateKeyType,
+    ) -> PrivateKey:
+        """
+        Generate a :class:`eth_keys.datatypes.PrivateKey` from the provided key.
+
+        If the key is already of type :class:`eth_keys.datatypes.PrivateKey`,
+        return the key.
+
+        :param key: the private key from which a :class:`eth_keys.datatypes.PrivateKey`
+                    will be generated
+        :type key: hex str, bytes, int or :class:`eth_keys.datatypes.PrivateKey`
+        :returns: the provided key represented as a
+                  :class:`eth_keys.datatypes.PrivateKey`
+        """
+        if isinstance(key, self._keys.PrivateKey):
+            return key
+
+        hb_key = HexBytes(key)
+
+        try:
+            return self._keys.PrivateKey(hb_key)
+        except ValidationError as original_exception:
+            raise ValueError(
+                "The private key must be exactly 32 bytes long, instead of "
+                f"{len(hb_key)} bytes."
+            ) from original_exception
+
+    @combomethod
+    def from_key(self, private_key: PrivateKeyType) -> LocalAccount:
+        r"""
+        Returns a convenient object for working with the given private key.
+
+        :param private_key: The raw private key
+        :type private_key: hex str, bytes, int or :class:`eth_keys.datatypes.PrivateKey`
+        :return: object with methods for signing and encrypting
+        :rtype: LocalAccount
+
+        .. doctest:: python
+
+            >>> acct = Account.from_key(
+            ... 0xb25c7db31feed9122727bf0939dc769a96564b2de4c4726d035b36ecf1e5b364)
+            >>> acct.address
+            '0x5ce9454909639D2D17A3F753ce7d93fa0b9aB12E'
+            >>> acct.key
+            HexBytes('0xb25c7db31feed9122727bf0939dc769a96564b2de4c4726d035b36ecf1e5b364')
+
+            # These methods are also available: sign_message(), sign_transaction(),
+            # encrypt(). They correspond to the same-named methods in Account.*
+            # but without the private key argument
+        """
+        key = self._parse_private_key(private_key)
+        return LocalAccount(key, self)
 
     @combomethod
     def sign_message(
@@ -621,27 +566,48 @@ class Account(AccountLocalActions):
         return cast(SignedMessage, self._sign_hash(message_hash, private_key))
 
     @combomethod
-    def unsafe_sign_hash(
-        self, message_hash: Union[HexStr, bytes, int], private_key: PrivateKeyType
-    ) -> SignedMessage:
-        """
-        Sign the provided hash.
+    def create(self, extra_entropy: Union[str, bytes, int] = "") -> LocalAccount:
+        r"""
+        Creates a new private key, and returns it as a
+        :class:`~eth_account.local.LocalAccount`.
 
-        .. WARNING:: *Never* sign a hash that you didn't generate,
-            it can be an arbitrary transaction. For example, it might
-            send all of your account's ether to an attacker.
-            Instead, prefer :meth:`~eth_account.account.Account.sign_message`,
-            which cannot accidentally sign a transaction.
+        :param extra_entropy: Add extra randomness to whatever randomness your OS
+          can provide
+        :type extra_entropy: str or bytes or int
+        :returns: an object with private key and convenience methods
 
-        :param message_hash: the 32-byte message hash to be signed
-        :type message_hash: hex str, bytes or int
-        :param private_key: the key to sign the message with
-        :type private_key: hex str, bytes, int or :class:`eth_keys.datatypes.PrivateKey`
-        :returns: Various details about the signature - most
-          importantly the fields: v, r, and s
-        :rtype: ~eth_account.datastructures.SignedMessage
+        .. code-block:: python
+
+            >>> from eth_account import Account
+            >>> acct = Account.create('KEYSMASH FJAFJKLDSKF7JKFDJ 1530')
+            >>> acct.address
+            '0x5ce9454909639D2D17A3F753ce7d93fa0b9aB12E'
+            >>> acct.key
+            HexBytes('0x8676e9a8c86c8921e922e61e0bb6e9e9689aad4c99082620610b00140e5f21b8')
+
+            # These methods are also available: sign_message(), sign_transaction(),
+            # encrypt().
+            # They correspond to the same-named methods in Account.*
+            # but without the private key argument
         """
-        return cast(SignedMessage, self._sign_hash(message_hash, private_key))
+        extra_key_bytes = text_if_str(to_bytes, extra_entropy)
+        key_bytes = keccak(os.urandom(32) + extra_key_bytes)
+        return cast(LocalAccount, self.from_key(key_bytes))
+
+    def set_key_backend(
+        self, backend: Union[CoinCurveECCBackend, NativeECCBackend]
+    ) -> None:
+        """
+        Change the backend used by the underlying eth-keys library.
+
+        *(The default is fine for most users)*
+
+        :param backend: any backend that works in
+            `eth_keys.KeyApi(backend)
+            <https://github.com/ethereum/eth-keys/#keyapibackendnone>`_
+
+        """
+        self._keys = KeyAPI(backend)
 
     @combomethod
     def _sign_hash(
@@ -862,184 +828,218 @@ class Account(AccountLocalActions):
             v=v,
         )
 
-    @combomethod
-    def _parse_private_key(
-        self,
-        key: PrivateKeyType,
-    ) -> PrivateKey:
+    @staticmethod
+    def decrypt(keyfile_json: Union[str, Dict[str, Any]], password: str) -> HexBytes:
         """
-        Generate a :class:`eth_keys.datatypes.PrivateKey` from the provided key.
+        Decrypts a private key.
 
-        If the key is already of type :class:`eth_keys.datatypes.PrivateKey`,
-        return the key.
+        The key may have been encrypted using an Ethereum client or
+        :meth:`~Account.encrypt`.
 
-        :param key: the private key from which a :class:`eth_keys.datatypes.PrivateKey`
-                    will be generated
-        :type key: hex str, bytes, int or :class:`eth_keys.datatypes.PrivateKey`
-        :returns: the provided key represented as a
-                  :class:`eth_keys.datatypes.PrivateKey`
-        """
-        if isinstance(key, self._keys.PrivateKey):
-            return key
-
-        hb_key = HexBytes(key)
-
-        try:
-            return self._keys.PrivateKey(hb_key)
-        except ValidationError as original_exception:
-            raise ValueError(
-                "The private key must be exactly 32 bytes long, instead of "
-                f"{len(hb_key)} bytes."
-            ) from original_exception
-
-    @combomethod
-    def sign_typed_data(
-        self,
-        private_key: PrivateKeyType,
-        domain_data: Optional[Dict[str, Any]] = None,
-        message_types: Optional[Dict[str, Any]] = None,
-        message_data: Optional[Dict[str, Any]] = None,
-        full_message: Optional[Dict[str, Any]] = None,
-    ) -> SignedMessage:
-        r"""
-        Sign the provided EIP-712 message with the provided key.
-
-        :param private_key: the key to sign the message with
-        :param domain_data: EIP712 domain data
-        :param message_types: custom types used by the `value` data
-        :param message_data: data to be signed
-        :param full_message: a dict containing all data and types
-        :type private_key: hex str, bytes, int or :class:`eth_keys.datatypes.PrivateKey`
-        :type domain_data: dict
-        :type message_types: dict
-        :type message_data: dict
-        :type full_message: dict
-        :returns: Various details about the signature - most importantly the
-            fields: v, r, and s
-        :rtype: ~eth_account.datastructures.SignedMessage
-
-        You may supply the information to be encoded in one of two ways:
-
-        As exactly three arguments:
-
-            - ``domain_data``, a dict of the EIP-712 domain data
-            - ``message_types``, a dict of custom types (do not include a ``EIP712Domain``
-              key)
-            - ``message_data``, a dict of the data to be signed
-
-        Or as a single argument:
-
-            - ``full_message``, a dict containing the following keys:
-                - ``types``, a dict of custom types (may include a ``EIP712Domain`` key)
-                - ``primaryType``, (optional) a string of the primary type of the message
-                - ``domain``, a dict of the EIP-712 domain data
-                - ``message``, a dict of the data to be signed
-
-        .. WARNING:: Note that this code has not gone through an external audit, and
-            the test cases are incomplete.
-
-        See documentation for :meth:`~eth_account.messages.encode_typed_data` for usage details
-
-        See the `EIP-712 spec <https://eips.ethereum.org/EIPS/eip-712>`_ for more information.
+        :param keyfile_json: The encrypted key
+        :type keyfile_json: dict or str
+        :param str password: The password that was used to encrypt the key
+        :returns: the raw private key
+        :rtype: ~hexbytes.main.HexBytes
 
         .. doctest:: python
 
-            >>> # examples of basic usage
-            >>> from eth_account import Account
-            >>> # 3-argument usage
+            >>> encrypted = {
+            ... 'address': '5ce9454909639D2D17A3F753ce7d93fa0b9aB12E',
+            ... 'crypto': {'cipher': 'aes-128-ctr',
+            ...  'cipherparams': {'iv': '482ef54775b0cc59f25717711286f5c8'},
+            ...  'ciphertext': 'cb636716a9fd46adbb31832d964df2082536edd5399a3393327dc89b0193a2be',
+            ...  'kdf': 'scrypt',
+            ...  'kdfparams': {},
+            ...  'kdfparams': {'dklen': 32,
+            ...                'n': 262144,
+            ...                'p': 8,
+            ...                'r': 1,
+            ...                'salt': 'd3c9a9945000fcb6c9df0f854266d573'},
+            ...  'mac': '4f626ec5e7fea391b2229348a65bfef532c2a4e8372c0a6a814505a350a7689d'},
+            ... 'id': 'b812f3f9-78cc-462a-9e89-74418aa27cb0',
+            ... 'version': 3}
+            >>> Account.decrypt(encrypted, 'password')
+            HexBytes('0xb25c7db31feed9122727bf0939dc769a96564b2de4c4726d035b36ecf1e5b364')
 
-            >>> # all domain properties are optional
-            >>> domain_data = {
-            ...     "name": "Ether Mail",
-            ...     "version": "1",
-            ...     "chainId": 1,
-            ...     "verifyingContract": "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC",
-            ...     "salt": b"decafbeef",
-            ... }
-            >>> # custom types
-            >>> message_types = {
-            ...     "Person": [
-            ...         {"name": "name", "type": "string"},
-            ...         {"name": "wallet", "type": "address"},
-            ...     ],
-            ...     "Mail": [
-            ...         {"name": "from", "type": "Person"},
-            ...         {"name": "to", "type": "Person"},
-            ...         {"name": "contents", "type": "string"},
-            ...     ],
-            ... }
-            >>> # the data to be signed
-            >>> message_data = {
-            ...     "from": {
-            ...         "name": "Cow",
-            ...         "wallet": "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826",
-            ...     },
-            ...     "to": {
-            ...         "name": "Bob",
-            ...         "wallet": "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB",
-            ...     },
-            ...     "contents": "Hello, Bob!",
-            ... }
-            >>> key = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-            >>> signed_message = Account.sign_typed_data(key, domain_data, message_types, message_data)
-            >>> signed_message.message_hash
-            HexBytes('0xc5bb16ccc59ae9a3ad1cb8343d4e3351f057c994a97656e1aff8c134e56f7530')
-
-            >>> # 1-argument usage
-
-            >>> # all domain properties are optional
-            >>> full_message = {
-            ...     "types": {
-            ...         "EIP712Domain": [
-            ...             {"name": "name", "type": "string"},
-            ...             {"name": "version", "type": "string"},
-            ...             {"name": "chainId", "type": "uint256"},
-            ...             {"name": "verifyingContract", "type": "address"},
-            ...             {"name": "salt", "type": "bytes32"},
-            ...         ],
-            ...         "Person": [
-            ...             {"name": "name", "type": "string"},
-            ...             {"name": "wallet", "type": "address"},
-            ...         ],
-            ...         "Mail": [
-            ...             {"name": "from", "type": "Person"},
-            ...             {"name": "to", "type": "Person"},
-            ...             {"name": "contents", "type": "string"},
-            ...         ],
-            ...     },
-            ...     "primaryType": "Mail",
-            ...     "domain": {
-            ...         "name": "Ether Mail",
-            ...         "version": "1",
-            ...         "chainId": 1,
-            ...         "verifyingContract": "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC",
-            ...         "salt": b"decafbeef"
-            ...     },
-            ...     "message": {
-            ...         "from": {
-            ...             "name": "Cow",
-            ...             "wallet": "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826"
-            ...         },
-            ...         "to": {
-            ...             "name": "Bob",
-            ...             "wallet": "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB"
-            ...         },
-            ...         "contents": "Hello, Bob!",
-            ...     },
-            ... }
-            >>> signed_message_2 = Account.sign_typed_data(key, full_message=full_message)
-            >>> signed_message_2.message_hash
-            HexBytes('0xc5bb16ccc59ae9a3ad1cb8343d4e3351f057c994a97656e1aff8c134e56f7530')
-            >>> signed_message_2 == signed_message
-            True
-
-        .. _EIP-712: https://eips.ethereum.org/EIPS/eip-712
         """  # noqa: E501
-        signable_message = encode_typed_data(
-            domain_data,
-            message_types,
-            message_data,
-            full_message,
+        if isinstance(keyfile_json, str):
+            keyfile = json.loads(keyfile_json)
+        elif is_dict(keyfile_json):
+            keyfile = keyfile_json
+        else:
+            raise TypeError(
+                "The keyfile should be supplied as a JSON string, or a dictionary."
+            )
+        password_bytes = text_if_str(to_bytes, password)
+        # type ignored because eth_keyfile appears to be using the wrong type for
+        # the password arg.
+        # once fixed there, this should error and can be removed
+        return HexBytes(decode_keyfile_json(keyfile, password_bytes))  # type: ignore[arg-type]  # noqa: E501
+
+    @classmethod
+    def encrypt(
+        cls,
+        private_key: PrivateKeyType,
+        password: str,
+        kdf: Optional[KDFType] = None,
+        iterations: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """
+        Creates a dictionary with an encrypted version of your private key.
+        To import this keyfile into Ethereum clients like geth and parity:
+        encode this dictionary with :func:`json.dumps` and save it to disk where your
+        client keeps key files.
+
+        :param private_key: The raw private key
+        :type private_key: hex str, bytes, int or :class:`eth_keys.datatypes.PrivateKey`
+        :param str password: The password which you will need to unlock the account
+          in your client
+        :param str kdf: The key derivation function to use when encrypting your
+          private key
+        :param int iterations: The work factor for the key derivation function
+        :returns: The data to use in your encrypted file
+        :rtype: dict
+
+        If kdf is not set, the default key derivation function falls back to the
+        environment variable :envvar:`ETH_ACCOUNT_KDF`. If that is not set, then
+        'scrypt' will be used as the default.
+
+        .. doctest:: python
+
+            >>> from pprint import pprint
+            >>> encrypted = Account.encrypt(
+            ...     0xb25c7db31feed9122727bf0939dc769a96564b2de4c4726d035b36ecf1e5b364,
+            ...     'password'
+            ... )
+            >>> pprint(encrypted)
+            {'address': '5ce9454909639D2D17A3F753ce7d93fa0b9aB12E',
+             'crypto': {'cipher': 'aes-128-ctr',
+                        'cipherparams': {'iv': '...'},
+                        'ciphertext': '...',
+                        'kdf': 'scrypt',
+                        'kdfparams': {'dklen': 32,
+                                      'n': 262144,
+                                      'p': 1,
+                                      'r': 8,
+                                      'salt': '...'},
+                        'mac': '...'},
+             'id': '...',
+             'version': 3}
+
+            >>> with open('my-keyfile', 'w') as f: # doctest: +SKIP
+            ...    f.write(json.dumps(encrypted))
+        """
+        if isinstance(private_key, keys.PrivateKey):
+            key_bytes = private_key.to_bytes()
+        else:
+            key_bytes = HexBytes(private_key)
+
+        if kdf is None:
+            kdf = cls._default_kdf
+
+        password_bytes = text_if_str(to_bytes, password)
+        assert len(key_bytes) == 32
+
+        # type ignored because eth_keyfile appears to be using the wrong type for
+        # the password arg.
+        # once fixed there, this should error and can be removed
+        return create_keyfile_json(
+            key_bytes, password_bytes, kdf=kdf, iterations=iterations  # type: ignore[arg-type]  # noqa: E501
         )
-        message_hash = _hash_eip191_message(signable_message)
+
+    @combomethod
+    def from_mnemonic(
+        self,
+        mnemonic: str,
+        passphrase: str = "",
+        account_path: str = ETHEREUM_DEFAULT_PATH,
+    ) -> LocalAccount:
+        """
+        Generate an account from a mnemonic.
+
+        .. CAUTION:: This feature is experimental, unaudited, and likely to change soon
+
+        :param str mnemonic: space-separated list of BIP39 mnemonic seed words
+        :param str passphrase: Optional passphrase used to encrypt the mnemonic
+        :param str account_path: Specify an alternate HD path for deriving the seed
+            using BIP32 HD wallet key derivation.
+        :return: object with methods for signing and encrypting
+        :rtype: LocalAccount
+
+        .. doctest:: python
+
+            >>> from eth_account import Account
+            >>> Account.enable_unaudited_hdwallet_features()
+            >>> acct = Account.from_mnemonic(
+            ...  "coral allow abandon recipe top tray caught video climb similar "
+            ...  "prepare bracket antenna rubber announce gauge volume "
+            ...  "hub hood burden skill immense add acid")
+            >>> acct.address
+            '0x9AdA5dAD14d925f4df1378409731a9B71Bc8569d'
+
+            # These methods are also available: sign_message(), sign_transaction(),
+            #  encrypt(). They correspond to the same-named methods in Account.*
+            # but without the private key argument
+
+        Or, generate multiple accounts from a mnemonic.
+
+             >>> from eth_account import Account
+             >>> Account.enable_unaudited_hdwallet_features()
+             >>> iterator = 0
+             >>> for i in range(10):
+             ...     acct = Account.from_mnemonic(
+             ...         "health embark april buyer eternal leopard "
+             ...         "want before nominee head thing tackle",
+             ...         account_path=f"m/44'/60'/0'/0/{iterator}")
+             ...     iterator = iterator + 1
+             ...     acct.address
+             '0x61Cc15522D06983Ac7aADe23f9d5433d38e78195'
+             '0x1240460F6E370f28079E5F9B52f9DcB759F051b7'
+             '0xd30dC9f996539826C646Eb48bb45F6ee1D1474af'
+             '0x47e64beb58c9A469c5eD086aD231940676b44e7C'
+             '0x6D39032ffEF9987988a069F52EFe4d95D0770555'
+             '0x3836A6530D1889853b047799Ecd8827255072e77'
+             '0xed5490dEfF8d8FfAe45cb4066C3daC7C6BFF6a22'
+             '0xf04F9Ff322799253bcC6B12762AD127570a092c5'
+             '0x900F7fa9fbe85BB25b6cdB94Da24D807f7feb213'
+             '0xa248e118b0D19010387b1B768686cd9B473FA137'
+
+        .. CAUTION:: For the love of Bob please do not use this mnemonic,
+                     it is for testing purposes only.
+
+        """
+        if not self._use_unaudited_hdwallet_features:
+            raise AttributeError(
+                "The use of the Mnemonic features of Account is disabled by "
+                "default until its API stabilizes. To use these features, please "
+                "enable them by running `Account.enable_unaudited_hdwallet_features()` "
+                "and try again."
+            )
+        seed = seed_from_mnemonic(mnemonic, passphrase)
+        private_key = key_from_seed(seed, account_path)
+        key = self._parse_private_key(private_key)
+        return LocalAccount(key, self)
+
+    @combomethod
+    def unsafe_sign_hash(
+        self, message_hash: Union[HexStr, bytes, int], private_key: PrivateKeyType
+    ) -> SignedMessage:
+        """
+        Sign the provided hash.
+
+        .. WARNING:: *Never* sign a hash that you didn't generate,
+            it can be an arbitrary transaction. For example, it might
+            send all of your account's ether to an attacker.
+            Instead, prefer :meth:`~eth_account.account.Account.sign_message`,
+            which cannot accidentally sign a transaction.
+
+        :param message_hash: the 32-byte message hash to be signed
+        :type message_hash: hex str, bytes or int
+        :param private_key: the key to sign the message with
+        :type private_key: hex str, bytes, int or :class:`eth_keys.datatypes.PrivateKey`
+        :returns: Various details about the signature - most
+          importantly the fields: v, r, and s
+        :rtype: ~eth_account.datastructures.SignedMessage
+        """
         return cast(SignedMessage, self._sign_hash(message_hash, private_key))
