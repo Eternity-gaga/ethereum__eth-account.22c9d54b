@@ -169,7 +169,7 @@ def encode_type(type_: str, types: Dict[str, List[Dict[str, str]]]) -> str:
     if type_ in unsorted_deps:
         unsorted_deps.remove(type_)
 
-    deps = [type_] + sorted(list(unsorted_deps))
+    deps = sorted(list(unsorted_deps)) + [type_]
     for type_ in deps:
         children_list = []
         for child in types[type_]:
