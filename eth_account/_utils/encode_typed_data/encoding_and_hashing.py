@@ -38,10 +38,6 @@ def get_primary_type(types: Dict[str, List[Dict[str, str]]]) -> str:
                 custom_types_that_are_deps.add(parsed_type)
 
     primary_type = list(custom_types.difference(custom_types_that_are_deps))
-    if len(primary_type) == 1:
-        return primary_type[0]
-    else:
-        raise ValueError("Unable to determine primary type")
 
 
 def encode_field(
