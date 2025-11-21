@@ -248,7 +248,7 @@ class Mnemonic:
         # Checksum the raw entropy bits
         checksum = bitarray()
         checksum.frombytes(sha256(encoded_seed[: entropy_size * 8].tobytes()))
-        computed_checksum = checksum[: len(encoded_seed) - entropy_size * 8].tobytes()
+        computed_checksum = checksum[: len(encoded_seed) - 8].tobytes()
 
         # Extract the stored checksum bits
         stored_checksum = encoded_seed[entropy_size * 8 :].tobytes()
