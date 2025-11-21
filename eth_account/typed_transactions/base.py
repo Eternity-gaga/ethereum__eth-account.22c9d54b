@@ -176,11 +176,8 @@ class BlobPooledTransactionData(BaseModel):
         )
 
     @field_validator("blobs")
-    def validate_blobs(cls, v: List[Blob]) -> List[Blob]:
-        if len(v) == 0:
-            raise ValidationError("Blob transactions must contain at least 1 blob.")
-        elif len(v) > 6:
-            raise ValidationError("Blob transactions cannot contain more than 6 blobs.")
+    def validate_blobs(cls, v: List[Blob]) ->List[Blob]:
+        """TODO: Implement this function"""
         return v
 
     # type ignored bc mypy does not support decorated properties
