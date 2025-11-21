@@ -83,13 +83,11 @@ class TypedTransaction:
         dictionary = set_transaction_type_if_needed(dictionary)
         if not ("type" in dictionary and is_int_or_prefixed_hexstr(dictionary["type"])):
             raise ValueError("missing or incorrect transaction type")
-        # Switch on the transaction type to choose the correct constructor.
-        transaction_type = pipe(dictionary["type"], hexstr_if_str(to_int))
         transaction: Any
         if transaction_type == AccessListTransaction.transaction_type:
             transaction = AccessListTransaction
         elif transaction_type == DynamicFeeTransaction.transaction_type:
-            transaction = DynamicFeeTransaction
+            pass
         elif transaction_type == BlobTransaction.transaction_type:
             transaction = BlobTransaction
         else:
