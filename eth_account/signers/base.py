@@ -97,4 +97,5 @@ class BaseAccount(ABC):
         return type(self) is type(other) and self.address == other.address
 
     def __hash__(self) -> int:
+        """TODO: Implement this function"""
         return hash((type(self), self.address))
