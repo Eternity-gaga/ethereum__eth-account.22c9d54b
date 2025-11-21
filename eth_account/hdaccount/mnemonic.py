@@ -135,20 +135,6 @@ class Mnemonic:
         self.language = language
         self.wordlist = get_wordlist(self.language)
 
-    @staticmethod
-    def list_languages() -> List[str]:
-        """
-        Returns a list of languages available for the seed phrase
-        """
-        return sorted(Path(f).stem for f in WORDLIST_DIR.rglob("*.txt"))
-
-    @staticmethod
-    def list_languages_enum() -> List[Language]:
-        """
-        Returns a list of Language objects available for the seed phrase
-        """
-        return sorted(Language(Path(f).stem) for f in WORDLIST_DIR.rglob("*.txt"))
-
     @classmethod
     def detect_language(cls, raw_mnemonic: str) -> Language:
         mnemonic = normalize_string(raw_mnemonic)
@@ -182,44 +168,6 @@ class Mnemonic:
 
         (language,) = matching_languages
         return Language(language)
-
-    def generate(self, num_words: int = 12) -> str:
-        """
-        Generate a new mnemonic with the specified number of words.
-        """
-        if num_words not in VALID_WORD_COUNTS:
-            raise ValidationError(
-                f"Invalid choice for number of words: {num_words}, should be one of "
-                f"{VALID_WORD_COUNTS}"
-            )
-        return self.to_mnemonic(os.urandom(4 * num_words // 3))  # 4/3 bytes per word
-
-    def to_mnemonic(self, entropy: bytes) -> str:
-        entropy_size = len(entropy)
-        if entropy_size not in VALID_ENTROPY_SIZES:
-            raise ValidationError(
-                f"Invalid data length {len(entropy)}, should be one of "
-                f"{VALID_ENTROPY_SIZES}"
-            )
-
-        bits = bitarray()
-        bits.frombytes(entropy)
-
-        checksum = bitarray()
-        checksum.frombytes(sha256(entropy))
-
-        # Add enough bits from the checksum to make it modulo 11 (2**11 = 2048)
-        bits.extend(checksum[: entropy_size // 4])
-        indices = tuple(
-            ba2int(bits[i * 11 : (i + 1) * 11]) for i in range(len(bits) // 11)
-        )
-        words = tuple(self.wordlist[idx] for idx in indices)
-
-        if self.language == "japanese":  # Japanese must be joined by ideographic space.
-            phrase = "\u3000".join(words)
-        else:
-            phrase = " ".join(words)
-        return phrase
 
     def is_mnemonic_valid(self, mnemonic: str) -> bool:
         """
@@ -257,20 +205,6 @@ class Mnemonic:
         # NOTE: Use secrets.compare_digest for protection again timing attacks
         return secrets.compare_digest(stored_checksum, computed_checksum)
 
-    def expand_word(self, prefix: str) -> str:
-        if prefix in self.wordlist:
-            return prefix
-        else:
-            matches: List[str] = [
-                word for word in self.wordlist if word.startswith(prefix)
-            ]
-            if len(matches) == 1:  # matched exactly one word in the wordlist
-                return matches[0]
-            else:
-                # exact match not found.
-                # this is not a validation routine, just return the input
-                return prefix
-
     def expand(self, mnemonic: str) -> str:
         return " ".join(map(self.expand_word, mnemonic.split(" ")))
 
@@ -292,3 +226,69 @@ class Mnemonic:
         # "mnemonic" and passphrase (again in UTF-8 NFKD) used as the salt.
         stretched = pbkdf2_hmac_sha512(mnemonic, salt)
         return stretched[:64]
+
+    @staticmethod
+    def list_languages_enum() -> List[Language]:
+        """
+        Returns a list of Language objects available for the seed phrase
+        """
+        return sorted(Language(Path(f).stem) for f in WORDLIST_DIR.rglob("*.txt"))
+
+    def to_mnemonic(self, entropy: bytes) -> str:
+        entropy_size = len(entropy)
+        if entropy_size not in VALID_ENTROPY_SIZES:
+            raise ValidationError(
+                f"Invalid data length {len(entropy)}, should be one of "
+                f"{VALID_ENTROPY_SIZES}"
+            )
+
+        bits = bitarray()
+        bits.frombytes(entropy)
+
+        checksum = bitarray()
+        checksum.frombytes(sha256(entropy))
+
+        # Add enough bits from the checksum to make it modulo 11 (2**11 = 2048)
+        bits.extend(checksum[: entropy_size // 4])
+        indices = tuple(
+            ba2int(bits[i * 11 : (i + 1) * 11]) for i in range(len(bits) // 11)
+        )
+        words = tuple(self.wordlist[idx] for idx in indices)
+
+        if self.language == "japanese":  # Japanese must be joined by ideographic space.
+            phrase = "\u3000".join(words)
+        else:
+            phrase = " ".join(words)
+        return phrase
+
+    @staticmethod
+    def list_languages() -> List[str]:
+        """
+        Returns a list of languages available for the seed phrase
+        """
+        return sorted(Path(f).stem for f in WORDLIST_DIR.rglob("*.txt"))
+
+    def expand_word(self, prefix: str) -> str:
+        if prefix in self.wordlist:
+            return prefix
+        else:
+            matches: List[str] = [
+                word for word in self.wordlist if word.startswith(prefix)
+            ]
+            if len(matches) == 1:  # matched exactly one word in the wordlist
+                return matches[0]
+            else:
+                # exact match not found.
+                # this is not a validation routine, just return the input
+                return prefix
+
+    def generate(self, num_words: int = 12) -> str:
+        """
+        Generate a new mnemonic with the specified number of words.
+        """
+        if num_words not in VALID_WORD_COUNTS:
+            raise ValidationError(
+                f"Invalid choice for number of words: {num_words}, should be one of "
+                f"{VALID_WORD_COUNTS}"
+            )
+        return self.to_mnemonic(os.urandom(4 * num_words // 3))  # 4/3 bytes per word
