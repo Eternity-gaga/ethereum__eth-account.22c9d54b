@@ -74,9 +74,8 @@ class BaseAccount(ABC):
         """
 
     @abstractmethod
-    def sign_transaction(
-        self, transaction_dict: TransactionDictType
-    ) -> SignedTransaction:
+    def sign_transaction(self, transaction_dict: TransactionDictType
+        ) ->SignedTransaction:
         """
         Sign a transaction dict.
 
@@ -86,6 +85,8 @@ class BaseAccount(ABC):
 
         :param dict transaction_dict: transaction with all fields specified
         """
+        """TODO: Implement this function"""
+        pass
 
     def __eq__(self, other: Any) -> bool:
         """
