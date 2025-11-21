@@ -76,7 +76,7 @@ def sign_transaction_dict(
     return (v, r, s, encoded_transaction)
 
 
-def hash_of_signed_transaction(txn_obj: Transaction) -> Bytes32:
+def hash_of_signed_transaction(txn_obj: Transaction) ->Bytes32:
     """
     Regenerate the hash of the signed transaction object.
 
@@ -89,15 +89,20 @@ def hash_of_signed_transaction(txn_obj: Transaction) -> Bytes32:
     See details at https://github.com/ethereum/EIPs/blob/master/EIPS/eip-155.md
 
     :return: the hash of the provided transaction, to be signed
-    """  # blocklint: URL pragma
-    (chain_id, _v) = extract_chain_id(txn_obj.v)
-    unsigned_parts = strip_signature(txn_obj)
-    if chain_id is None:
-        signable_transaction = UnsignedTransaction(*unsigned_parts)
-    else:
-        extended_transaction = unsigned_parts + [chain_id, 0, 0]
-        signable_transaction = ChainAwareUnsignedTransaction(*extended_transaction)
-    return signable_transaction.hash()
+    """
+    chain_id, _ = extract_chain_id(txn_obj.v)
+    unsigned_transaction = strip_signature(txn_obj)
+    if chain_id is not None:
+        unsigned_transaction = ChainAwareUnsignedTransaction(
+            chain_id=chain_id,
+            nonce=unsigned_transaction.nonce,
+            gasPrice=unsigned_transaction.gasPrice,
+            gas=unsigned_transaction.gas,
+            to=unsigned_transaction.to,
+            value=unsigned_transaction.value,
+            data=unsigned_transaction.data,
+        )
+    return unsigned_transaction.hash()
 
 
 def extract_chain_id(raw_v: int) -> Tuple[Optional[int], int]:
