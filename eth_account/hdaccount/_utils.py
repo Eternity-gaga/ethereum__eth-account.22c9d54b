@@ -22,14 +22,10 @@ SECP256K1_N = int(
 
 
 def normalize_string(txt: Union[str, bytes]) -> str:
+    """Normalize a string to its NFC form, handling both str and bytes inputs"""
     if isinstance(txt, bytes):
-        utxt = txt.decode("utf8")
-    elif isinstance(txt, str):
-        utxt = txt
-    else:
-        raise ValidationError("String value expected")
-
-    return unicodedata.normalize("NFKD", utxt)
+        txt = txt.decode('utf-8')
+    return unicodedata.normalize('NFC', txt)
 
 
 def sha256(data: bytes) -> bytes:
