@@ -135,12 +135,17 @@ def to_standard_v(enhanced_v: int) -> int:
     return v_standard
 
 
-def to_eth_v(v_raw: int, chain_id: Optional[int] = None) -> int:
+def to_eth_v(v_raw: int, chain_id: Optional[int]=None) ->int:
+    """Convert raw v value (0 or 1) to Ethereum v value, optionally including chain ID"""
+    if v_raw not in {0, 1}:
+        raise ValueError("v_raw must be 0 or 1")
+    
     if chain_id is None:
-        v = v_raw + V_OFFSET
+        return v_raw + V_OFFSET
     else:
-        v = v_raw + CHAIN_ID_OFFSET + 2 * chain_id
-    return v
+        if chain_id < 0:
+            raise ValueError("chain_id cannot be negative")
+        return CHAIN_ID_OFFSET + chain_id * 2 + v_raw
 
 
 def sign_transaction_hash(
