@@ -78,9 +78,6 @@ def is_rpc_structured_access_list(val: Any) -> bool:
             return False
         if not is_list_like(storage_keys):
             return False
-        for storage_key in storage_keys:
-            if not is_int_or_prefixed_hexstr(storage_key):
-                return False
     return True
 
 
