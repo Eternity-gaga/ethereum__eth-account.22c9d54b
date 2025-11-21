@@ -75,22 +75,14 @@ def transaction_rpc_to_rlp_structure(dictionary: Dict[str, Any]) -> Dict[str, An
     return dictionary
 
 
-def _access_list_rpc_to_rlp_structure(
-    access_list: AccessList,
-) -> RLPStructuredAccessList:
+def _access_list_rpc_to_rlp_structure(access_list: AccessList
+    ) ->RLPStructuredAccessList:
+    """TODO: Implement this function"""
     if not is_rpc_structured_access_list(access_list):
-        raise ValueError(
-            "provided object not formatted as JSON-RPC-structured access list"
-        )
+        raise ValueError("provided object not formatted as rpc-structured access list")
 
-    # flatten each dict into a tuple of its values
-    return tuple(
-        (
-            d["address"],  # value of address
-            tuple(_ for _ in d["storageKeys"]),  # tuple of storage key values
-        )
-        for d in access_list
-    )
+    # convert each dict to a tuple of (address, storageKeys)
+    return tuple((item["address"], item["storageKeys"]) for item in access_list)
 
 
 # rlp to JSON-RPC transaction structure
