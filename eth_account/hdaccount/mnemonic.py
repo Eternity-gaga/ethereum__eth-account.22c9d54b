@@ -239,9 +239,6 @@ class Mnemonic:
             return False
 
         encoded_seed = bitarray()
-        for idx in indices:
-            # Build bitarray from tightly packing indices (which are 11-bits integers)
-            encoded_seed.extend(int2ba(idx, length=11))
 
         entropy_size = 4 * num_words // 3
 
