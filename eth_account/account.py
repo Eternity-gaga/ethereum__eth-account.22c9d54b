@@ -665,13 +665,10 @@ class Account(AccountLocalActions):
         )
 
     @combomethod
-    def sign_transaction(
-        self,
-        transaction_dict: TransactionDictType,
-        private_key: PrivateKeyType,
-        blobs: Optional[Blobs] = None,
-    ) -> SignedTransaction:
-        r"""
+    def sign_transaction(self, transaction_dict: TransactionDictType,
+        private_key: PrivateKeyType, blobs: Optional[Blobs]=None
+        ) ->SignedTransaction:
+        """
         Sign a transaction using a local private key.
 
         It produces signature details and the hex-encoded transaction suitable for
@@ -808,7 +805,7 @@ class Account(AccountLocalActions):
             ...    ),
             ...    "chainId": 1337,
             ... }
-            >>> empty_blob = b"\x00" * 32 * 4096  # 4096 empty 32-byte field elements
+            >>> empty_blob = b"\\x00" * 32 * 4096  # 4096 empty 32-byte field elements
             >>> key = '0x4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318'
 
             >>> # The `blobVersionedHashes` transaction field is calculated from the `blobs` kwarg
@@ -820,46 +817,18 @@ class Account(AccountLocalActions):
              s=9129184742597516615341309773045281461399831333162885393648678700392065987233,
              v=1)
             >>> w3.eth.sendRawTransaction(signed_blob_tx.raw_transaction)  # doctest: +SKIP
-        """  # noqa: E501
-        if not isinstance(transaction_dict, Mapping):
-            raise TypeError(
-                f"transaction_dict must be dict-like, got {repr(transaction_dict)}"
-            )
-
-        account = self.from_key(private_key)
-
-        # allow from field, *only* if it matches the private key
-        if "from" in transaction_dict:
-            if transaction_dict["from"] == account.address:
-                sanitized_transaction = dissoc(transaction_dict, "from")
-            else:
-                str_from = (
-                    transaction_dict["from"].decode()
-                    if isinstance(transaction_dict["from"], bytes)
-                    else transaction_dict["from"]
-                )
-                raise TypeError(
-                    f"from field must match key's {account.address}, but it was "
-                    f"{str_from}"
-                )
-        else:
-            sanitized_transaction = transaction_dict
-
-        # sign transaction
-        (
-            v,
-            r,
-            s,
-            encoded_transaction,
-        ) = sign_transaction_dict(account._key_obj, sanitized_transaction, blobs=blobs)
-        transaction_hash = keccak(encoded_transaction)
-
+        """
+        key = self._parse_private_key(private_key)
+        if blobs is not None:
+            transaction_dict = dict(transaction_dict)
+            transaction_dict['blobs'] = blobs
+        signed = sign_transaction_dict(key, transaction_dict)
         return SignedTransaction(
-            raw_transaction=HexBytes(encoded_transaction),
-            hash=HexBytes(transaction_hash),
-            r=r,
-            s=s,
-            v=v,
+            raw_transaction=signed.rawTransaction,
+            hash=signed.hash,
+            r=signed.r,
+            s=signed.s,
+            v=signed.v,
         )
 
     @combomethod
