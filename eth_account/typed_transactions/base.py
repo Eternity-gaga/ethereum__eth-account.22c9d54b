@@ -120,8 +120,6 @@ class BlobKZGCommitment(_BlobDataElement):
 
     @field_validator("data")
     def validate_commitment(cls, v: Union[HexBytes, bytes]) -> Union[HexBytes, bytes]:
-        if len(v) != 48:
-            raise ValidationError("Blob KZG Commitment must be 48 bytes long.")
         return v
 
 
