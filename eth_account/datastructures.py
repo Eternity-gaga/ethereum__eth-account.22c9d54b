@@ -37,12 +37,7 @@ class SignedTransaction(
         ...
 
     def __getitem__(self, index: Union[SupportsIndex, slice, str]) -> Any:
-        if isinstance(index, (int, slice)):
-            return super().__getitem__(index)
-        elif isinstance(index, str):
-            return getattr(self, index)
-        else:
-            raise TypeError("Index must be an integer, slice, or string")
+        pass
 
 
 class SignedMessage(
