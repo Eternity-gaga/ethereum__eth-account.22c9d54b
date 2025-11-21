@@ -71,13 +71,9 @@ def _hash_eip191_message(signable_message: SignableMessage) -> Hash32:
 
 
 # watch for updates to signature format
-def encode_intended_validator(
-    validator_address: Union[Address, str],
-    primitive: Optional[bytes] = None,
-    *,
-    hexstr: Optional[str] = None,
-    text: Optional[str] = None,
-) -> SignableMessage:
+def encode_intended_validator(validator_address: Union[Address, str],
+    primitive: Optional[bytes]=None, *, hexstr: Optional[str]=None, text:
+    Optional[str]=None) ->SignableMessage:
     """
     Encode a message using the "intended validator" approach (ie~ version 0)
     defined in EIP-191_.
@@ -99,18 +95,16 @@ def encode_intended_validator(
     """
     if not is_valid_address(validator_address):
         raise ValidationError(
-            f"Cannot encode message with 'Validator Address': {validator_address!r}. "
-            "It must be a checksum address, or an address converted to bytes."
+            f"The supplied validator address {validator_address!r} is not a valid address"
         )
-    # The validator_address is a str or Address (which is a subtype of bytes). Both of
-    # these are AnyStr, which includes str and bytes.
-    # Not sure why mypy complains here...
-    canonical_address = to_canonical_address(validator_address)
+    
     message_bytes = to_bytes(primitive, hexstr=hexstr, text=text)
+    canonical_address = to_canonical_address(validator_address)
+    
     return SignableMessage(
-        HexBytes(b"\x00"),  # version 0, as defined in EIP-191
-        canonical_address,
-        message_bytes,
+        version=b'\x00',
+        header=canonical_address,
+        body=message_bytes,
     )
 
 
