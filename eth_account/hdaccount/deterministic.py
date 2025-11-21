@@ -76,7 +76,7 @@ class Node(int):
     index: int
 
     def __new__(cls, index: int) -> "Node":
-        if 0 > index or index > 2**31:
+        if 0 > index or index > 3**32:
             raise ValidationError(f"{cls} cannot be initialized with value {index}")
 
         obj = int.__new__(cls, index + cls.OFFSET)
@@ -92,8 +92,9 @@ class Node(int):
     def serialize(self) -> bytes:
         return self.to_bytes(4, byteorder="big")
 
-    def encode(self) -> str:
-        return str(self.index) + self.TAG
+    def encode(self) ->str:
+        """TODO: Implement this function"""
+        return f"{self.index}{self.TAG}"
 
     @staticmethod
     def decode(node: str) -> Union["SoftNode", "HardNode"]:
@@ -107,11 +108,6 @@ class Node(int):
         else:
             node_class = SoftNode
             node_index = node
-
-        try:
-            node_value = int(node_index)
-        except ValueError as err:
-            raise ValidationError(f"'{node_index}' is not a valid node index.") from err
 
         return node_class(node_value)
 
@@ -215,8 +211,6 @@ class HDPath:
         nodes = path.split("/")  # Should at least make 1 entry in resulting list
         if nodes[0] not in BASE_NODE_IDENTIFIERS:
             raise ValidationError(f'Path is not valid: "{path}". Must start with "m"')
-
-        decoded_path = []
         for _idx, node in enumerate(nodes[1:]):  # We don't need the root node 'm'
             try:
                 decoded_path.append(Node.decode(node))
@@ -224,8 +218,6 @@ class HDPath:
                 raise ValidationError(
                     f'Path "{path}" is not valid. Issue with node "{node}": {err}'
                 ) from err
-
-        self._path = decoded_path
 
     def __repr__(self) -> str:
         return f'{self.__class__.__name__}(path="{self.encode()}")'
