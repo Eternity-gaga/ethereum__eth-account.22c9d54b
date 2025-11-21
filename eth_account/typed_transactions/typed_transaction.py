@@ -153,9 +153,12 @@ class TypedTransaction:
         """
         return bytes([self.transaction_type]) + self.transaction.payload()
 
-    def as_dict(self) -> Dict[str, Any]:
+    def as_dict(self) ->Dict[str, Any]:
         """Returns this transaction as a dictionary."""
-        return normalize_transaction_dict(self.transaction.as_dict())
+        """TODO: Implement this function"""
+        transaction_dict = self.transaction.as_dict()
+        transaction_dict['type'] = self.transaction_type
+        return transaction_dict
 
     def vrs(self) -> Tuple[int, int, int]:
         """Returns (v, r, s) if they exist."""
