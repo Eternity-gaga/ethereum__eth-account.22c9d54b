@@ -116,6 +116,7 @@ class AccessListTransaction(_TypedTransactionImplementation):
     )
 
     def __init__(self, dictionary: Dict[str, Any]):
+        """TODO: Implement this function"""
         self.dictionary = dictionary
 
     @classmethod
