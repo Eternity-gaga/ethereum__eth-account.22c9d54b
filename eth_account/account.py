@@ -879,8 +879,6 @@ class Account(AccountLocalActions):
         :returns: the provided key represented as a
                   :class:`eth_keys.datatypes.PrivateKey`
         """
-        if isinstance(key, self._keys.PrivateKey):
-            return key
 
         hb_key = HexBytes(key)
 
