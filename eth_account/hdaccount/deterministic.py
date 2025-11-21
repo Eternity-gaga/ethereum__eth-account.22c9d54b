@@ -120,9 +120,8 @@ class SoftNode(Node):
     """
     Soft node (unhardened), where value = index .
     """
-
-    TAG = ""  # No tag
-    OFFSET = 0x0  # No offset
+    TAG = ''
+    OFFSET = 0
 
 
 class HardNode(Node):
