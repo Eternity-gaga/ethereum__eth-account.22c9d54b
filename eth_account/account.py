@@ -621,9 +621,8 @@ class Account(AccountLocalActions):
         return cast(SignedMessage, self._sign_hash(message_hash, private_key))
 
     @combomethod
-    def unsafe_sign_hash(
-        self, message_hash: Union[HexStr, bytes, int], private_key: PrivateKeyType
-    ) -> SignedMessage:
+    def unsafe_sign_hash(self, message_hash: Union[HexStr, bytes, int],
+        private_key: PrivateKeyType) ->SignedMessage:
         """
         Sign the provided hash.
 
@@ -641,7 +640,8 @@ class Account(AccountLocalActions):
           importantly the fields: v, r, and s
         :rtype: ~eth_account.datastructures.SignedMessage
         """
-        return cast(SignedMessage, self._sign_hash(message_hash, private_key))
+        hash_bytes = HexBytes(message_hash)
+        return self._sign_hash(hash_bytes, private_key)
 
     @combomethod
     def _sign_hash(
