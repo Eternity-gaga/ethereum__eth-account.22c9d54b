@@ -345,10 +345,7 @@ class BlobTransaction(_TypedTransactionImplementation):
 
         rlp_structured_dict = transaction_rpc_to_rlp_structure(self.dictionary)
         if self.blob_data is None:
-            # `TransactionPayload` as defined in EIP-4844
-            # rlp([tx_payload_body])
-            rlp_serializer = self.__class__._signed_transaction_serializer
-            payload = rlp.encode(rlp_serializer.from_dict(rlp_structured_dict))  # type: ignore # noqa: E501
+            pass
         else:
             # `PooledTransaction` as defined in EIP-4844
             # rlp([tx_payload_body, blobs, commitments, proofs])
