@@ -213,13 +213,11 @@ def defunct_hash_message(
     return HexBytes(hashed)
 
 
-def encode_typed_data(
-    domain_data: Optional[Dict[str, Any]] = None,
-    message_types: Optional[Dict[str, Any]] = None,
-    message_data: Optional[Dict[str, Any]] = None,
-    full_message: Optional[Dict[str, Any]] = None,
-) -> SignableMessage:
-    r"""
+def encode_typed_data(domain_data: Optional[Dict[str, Any]]=None,
+    message_types: Optional[Dict[str, Any]]=None, message_data: Optional[
+    Dict[str, Any]]=None, full_message: Optional[Dict[str, Any]]=None
+    ) ->SignableMessage:
+    """
     Encode an EIP-712_ message in a manner compatible with other implementations
     in use, such as the Metamask and Ethers ``signTypedData`` functions.
 
@@ -370,62 +368,39 @@ def encode_typed_data(
         True
 
     .. _EIP-712: https://eips.ethereum.org/EIPS/eip-712
-    """  # noqa: E501
+    """
     if full_message is not None:
-        if (
-            domain_data is not None
-            or message_types is not None
-            or message_data is not None
-        ):
-            raise ValueError(
-                "You may supply either `full_message` as a single argument or "
-                "`domain_data`, `message_types`, and `message_data` as three arguments,"
-                " but not both."
-            )
-
-        full_message_types = full_message["types"].copy()
-        full_message_domain = full_message["domain"].copy()
-
-        # If EIP712Domain types were provided, check that they match the domain data
-        if "EIP712Domain" in full_message_types:
-            domain_data_keys = list(full_message_domain.keys())
-            domain_types_keys = [
-                field["name"] for field in full_message_types["EIP712Domain"]
-            ]
-
-            if set(domain_data_keys) != (set(domain_types_keys)):
-                raise ValidationError(
-                    "The fields provided in `domain` do not match the fields provided"
-                    " in `types.EIP712Domain`. The fields provided in `domain` were"
-                    f" `{domain_data_keys}`, but the fields provided in "
-                    f"`types.EIP712Domain` were `{domain_types_keys}`."
-                )
-
-        full_message_types.pop("EIP712Domain", None)
-
-        # If primaryType was provided, check that it matches the derived primaryType
-        if "primaryType" in full_message:
-            derived_primary_type = get_primary_type(full_message_types)
-            provided_primary_type = full_message["primaryType"]
-            if derived_primary_type != provided_primary_type:
-                raise ValidationError(
-                    "The provided `primaryType` does not match the derived "
-                    "`primaryType`. The provided `primaryType` was "
-                    f"`{provided_primary_type}`, but the derived `primaryType` was "
-                    f"`{derived_primary_type}`."
-                )
-
-        parsed_domain_data = full_message_domain
-        parsed_message_types = full_message_types
-        parsed_message_data = full_message["message"]
-
+        if domain_data is not None or message_types is not None or message_data is not None:
+            raise ValueError("Cannot supply both full_message and individual components")
+        
+        # Extract components from full_message
+        domain_data = full_message.get('domain', {})
+        message_types = full_message.get('types', {})
+        message_data = full_message.get('message', {})
+        
+        # Remove EIP712Domain from message_types if present
+        if 'EIP712Domain' in message_types:
+            del message_types['EIP712Domain']
     else:
-        parsed_domain_data = domain_data
-        parsed_message_types = message_types
-        parsed_message_data = message_data
+        if domain_data is None:
+            domain_data = {}
+        if message_types is None:
+            message_types = {}
+        if message_data is None:
+            message_data = {}
 
+    # Get primary type (default to first type if not specified)
+    primary_type = get_primary_type(message_types) if message_types else None
+
+    # Hash the domain data
+    domain_hash = hash_domain(domain_data)
+
+    # Hash the message data
+    message_hash = hash_eip712_message(primary_type, message_types, message_data)
+
+    # Create the signable message
     return SignableMessage(
-        HexBytes(b"\x01"),
-        hash_domain(parsed_domain_data),
-        hash_eip712_message(parsed_message_types, parsed_message_data),
+        version=b'\x01',  # EIP-712 version byte
+        header=domain_hash,
+        body=message_hash,
     )
