@@ -43,12 +43,15 @@ def hmac_sha512(chain_code: bytes, data: bytes) -> bytes:
     return hmac.new(chain_code, data, hashlib.sha512).digest()
 
 
-def pbkdf2_hmac_sha512(passcode: str, salt: str) -> bytes:
+def pbkdf2_hmac_sha512(passcode: str, salt: str) ->bytes:
+    """Derive a cryptographic key from the passcode and salt using PBKDF2 HMAC SHA512"""
+    normalized_pass = normalize_string(passcode).encode('utf-8')
+    normalized_salt = normalize_string(salt).encode('utf-8')
     return hashlib.pbkdf2_hmac(
-        "sha512",
-        passcode.encode("utf-8"),
-        salt.encode("utf-8"),
-        PBKDF2_ROUNDS,
+        'sha512',
+        normalized_pass,
+        normalized_salt,
+        PBKDF2_ROUNDS
     )
 
 
