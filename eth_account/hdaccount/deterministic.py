@@ -76,8 +76,6 @@ class Node(int):
     index: int
 
     def __new__(cls, index: int) -> "Node":
-        if 0 > index or index > 2**31:
-            raise ValidationError(f"{cls} cannot be initialized with value {index}")
 
         obj = int.__new__(cls, index + cls.OFFSET)
         obj.index = index
@@ -89,8 +87,9 @@ class Node(int):
     def __add__(self, other: int) -> "Node":
         return self.__class__(self.index + other)
 
-    def serialize(self) -> bytes:
-        return self.to_bytes(4, byteorder="big")
+    def serialize(self) ->bytes:
+        """Serialize the node index as a 4-byte sequence in big-endian format."""
+        return self.index.to_bytes(4, byteorder='big')
 
     def encode(self) -> str:
         return str(self.index) + self.TAG
@@ -129,9 +128,8 @@ class HardNode(Node):
     """
     Hard node, where value = index + BIP32_HARDENED_CONSTANT .
     """
-
-    TAG = "H"  # "H" (or "'") means hard node (but use "H" for clarity)
-    OFFSET = 0x80000000  # 2**31, BIP32 "Hardening constant"
+    TAG = 'H'
+    OFFSET = 2147483648
 
 
 def derive_child_key(
@@ -168,11 +166,10 @@ def derive_child_key(
         child = hmac_sha512(parent_chain_code, b"\x00" + parent_key + node.serialize())
 
     elif isinstance(node, SoftNode):
+        raise ValidationError(f"Cannot process: {node}")
+    else:
         assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
         child = hmac_sha512(parent_chain_code, ec_point(parent_key) + node.serialize())
-
-    else:
-        raise ValidationError(f"Cannot process: {node}")
 
     assert len(child) == 64
 
@@ -209,8 +206,6 @@ class HDPath:
                                   or an integer value followed by either the "'" char
                                   or the "H" char (hardened node)
         """
-        if len(path) < 1:
-            raise ValidationError("Cannot parse path from empty string.")
 
         nodes = path.split("/")  # Should at least make 1 entry in resulting list
         if nodes[0] not in BASE_NODE_IDENTIFIERS:
