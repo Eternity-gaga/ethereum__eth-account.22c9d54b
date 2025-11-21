@@ -104,23 +104,36 @@ def is_rlp_structured_access_list(val: Any) -> bool:
 
 # type ignored because curry doesn't preserve typing
 @curry  # type: ignore[misc]
-def is_sequence_of_bytes_or_hexstr(
-    value: Any, item_bytes_size: Optional[int] = None, can_be_empty: bool = False
-) -> bool:
+def is_sequence_of_bytes_or_hexstr(value: Any, item_bytes_size: Optional[
+    int]=None, can_be_empty: bool=False) ->bool:
+    """Check if value is a sequence where each item is bytes or hex string.
+    
+    Args:
+        value: The value to check
+        item_bytes_size: If provided, each item must have this length when converted to bytes
+        can_be_empty: If False, empty sequences will return False
+    
+    Returns:
+        bool: True if all conditions are met
+    """
     if not is_list_like(value):
         return False
-
+    
     if not can_be_empty and len(value) == 0:
         return False
-
-    if not all(is_bytes(item) or is_hexstr(item) for item in value):
-        return False
-
-    if item_bytes_size is not None and not all(
-        len(HexBytes(item)) == item_bytes_size for item in value
-    ):
-        return False
-
+    
+    for item in value:
+        if not (is_bytes(item) or is_hexstr(item)):
+            return False
+        
+        if item_bytes_size is not None:
+            try:
+                item_bytes = to_bytes(item)
+                if len(item_bytes) != item_bytes_size:
+                    return False
+            except (TypeError, ValueError):
+                return False
+    
     return True
 
 
