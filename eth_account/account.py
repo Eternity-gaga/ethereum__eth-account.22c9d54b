@@ -203,13 +203,8 @@ class Account(AccountLocalActions):
         return HexBytes(decode_keyfile_json(keyfile, password_bytes))  # type: ignore[arg-type]  # noqa: E501
 
     @classmethod
-    def encrypt(
-        cls,
-        private_key: PrivateKeyType,
-        password: str,
-        kdf: Optional[KDFType] = None,
-        iterations: Optional[int] = None,
-    ) -> Dict[str, Any]:
+    def encrypt(cls, private_key: PrivateKeyType, password: str, kdf: Optional[
+        KDFType]=None, iterations: Optional[int]=None) ->Dict[str, Any]:
         """
         Creates a dictionary with an encrypted version of your private key.
         To import this keyfile into Ethereum clients like geth and parity:
@@ -255,23 +250,21 @@ class Account(AccountLocalActions):
             >>> with open('my-keyfile', 'w') as f: # doctest: +SKIP
             ...    f.write(json.dumps(encrypted))
         """
-        if isinstance(private_key, keys.PrivateKey):
-            key_bytes = private_key.to_bytes()
-        else:
-            key_bytes = HexBytes(private_key)
-
-        if kdf is None:
-            kdf = cls._default_kdf
-
+        key = cls._parse_private_key(private_key)
         password_bytes = text_if_str(to_bytes, password)
-        assert len(key_bytes) == 32
-
-        # type ignored because eth_keyfile appears to be using the wrong type for
-        # the password arg.
-        # once fixed there, this should error and can be removed
-        return create_keyfile_json(
-            key_bytes, password_bytes, kdf=kdf, iterations=iterations  # type: ignore[arg-type]  # noqa: E501
+    
+        # Use the provided kdf or fall back to default
+        kdf_to_use = kdf if kdf is not None else cls._default_kdf
+    
+        # Create the keyfile json using eth_keyfile's create_keyfile_json
+        keyfile_json = create_keyfile_json(
+            private_key=key.to_bytes(),
+            password=password_bytes,
+            kdf=kdf_to_use,
+            iterations=iterations,
         )
+    
+        return keyfile_json
 
     @combomethod
     def from_key(self, private_key: PrivateKeyType) -> LocalAccount:
