@@ -197,16 +197,6 @@ class BlobTransaction(_TypedTransactionImplementation):
         has_blobs = blobs is not None
 
         if "tx_payload_body" in dictionary:
-            dictionary = dict(
-                zip(
-                    (
-                        entry[0]
-                        for entry in cls.unsigned_transaction_fields
-                        + cls.signature_fields
-                    ),
-                    dictionary["tx_payload_body"],
-                )
-            )
             dictionary["type"] = cls.transaction_type
         else:
             dictionary = set_transaction_type_if_needed(dictionary)
@@ -219,10 +209,6 @@ class BlobTransaction(_TypedTransactionImplementation):
             partial(merge, cls.transaction_field_defaults),
             apply_formatters_to_dict(TYPED_TRANSACTION_FORMATTERS),
         )
-
-        # We have verified the type, we can safely remove it from the dictionary,
-        # given that it is not to be included within the RLP payload.
-        transaction_type = sanitized_dictionary.pop("type")
         if transaction_type != cls.transaction_type:
             raise ValueError(
                 f"expected transaction type {cls.transaction_type}, "
