@@ -195,31 +195,38 @@ class Mnemonic:
         return self.to_mnemonic(os.urandom(4 * num_words // 3))  # 4/3 bytes per word
 
     def to_mnemonic(self, entropy: bytes) -> str:
-        entropy_size = len(entropy)
-        if entropy_size not in VALID_ENTROPY_SIZES:
+        """
+        Convert entropy bytes to a mnemonic phrase using the BIP39 standard.
+
+        :param entropy: Bytes of entropy to convert to mnemonic
+        :return: Space-separated mnemonic phrase
+        """
+        if len(entropy) not in VALID_ENTROPY_SIZES:
             raise ValidationError(
-                f"Invalid data length {len(entropy)}, should be one of "
-                f"{VALID_ENTROPY_SIZES}"
+                f"Invalid entropy size {len(entropy)} bytes, must be one of: {VALID_ENTROPY_SIZES}"
             )
 
-        bits = bitarray()
-        bits.frombytes(entropy)
-
+        # Calculate checksum - first (entropy_bits / 32) bits of SHA256 hash
+        entropy_bits = bitarray()
+        entropy_bits.frombytes(entropy)
         checksum = bitarray()
         checksum.frombytes(sha256(entropy))
+        checksum_size = len(entropy_bits) // 32
+        checksum = checksum[:checksum_size]
 
-        # Add enough bits from the checksum to make it modulo 11 (2**11 = 2048)
-        bits.extend(checksum[: entropy_size // 4])
-        indices = tuple(
-            ba2int(bits[i * 11 : (i + 1) * 11]) for i in range(len(bits) // 11)
-        )
-        words = tuple(self.wordlist[idx] for idx in indices)
+        # Combine entropy and checksum
+        combined_bits = entropy_bits + checksum
 
-        if self.language == "japanese":  # Japanese must be joined by ideographic space.
-            phrase = "\u3000".join(words)
-        else:
-            phrase = " ".join(words)
-        return phrase
+        # Split into 11-bit chunks
+        indices = []
+        for i in range(0, len(combined_bits), 11):
+            chunk = combined_bits[i:i+11]
+            indices.append(ba2int(chunk))
+
+        # Map indices to words
+        words = [self.wordlist[idx] for idx in indices]
+
+        return ' '.join(words)
 
     def is_mnemonic_valid(self, mnemonic: str) -> bool:
         """
