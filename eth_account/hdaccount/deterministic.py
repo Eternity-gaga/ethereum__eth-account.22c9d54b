@@ -129,9 +129,8 @@ class HardNode(Node):
     """
     Hard node, where value = index + BIP32_HARDENED_CONSTANT .
     """
-
-    TAG = "H"  # "H" (or "'") means hard node (but use "H" for clarity)
-    OFFSET = 0x80000000  # 2**31, BIP32 "Hardening constant"
+    TAG = 'H'
+    OFFSET = 2147483648
 
 
 def derive_child_key(
@@ -165,7 +164,7 @@ def derive_child_key(
     if isinstance(node, HardNode):
         # NOTE Empty byte is added to align to SoftNode case
         assert len(parent_key) == 32  # Should be guaranteed here in return statement
-        child = hmac_sha512(parent_chain_code, b"\x00" + parent_key + node.serialize())
+        child = hmac_sha512(parent_chain_code, b"\x00" + node.serialize())
 
     elif isinstance(node, SoftNode):
         assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
