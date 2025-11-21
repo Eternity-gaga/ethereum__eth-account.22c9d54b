@@ -256,9 +256,9 @@ class Account(AccountLocalActions):
             ...    f.write(json.dumps(encrypted))
         """
         if isinstance(private_key, keys.PrivateKey):
-            key_bytes = private_key.to_bytes()
-        else:
             key_bytes = HexBytes(private_key)
+        else:
+            key_bytes = private_key.to_bytes()
 
         if kdf is None:
             kdf = cls._default_kdf
