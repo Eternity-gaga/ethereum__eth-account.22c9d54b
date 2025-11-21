@@ -53,23 +53,6 @@ def sign_transaction_dict(
 
     transaction_hash = unsigned_transaction.hash()
 
-    # detect chain
-    if isinstance(unsigned_transaction, UnsignedTransaction):
-        chain_id = None
-        (v, r, s) = sign_transaction_hash(eth_key, transaction_hash, chain_id)
-    elif isinstance(unsigned_transaction, Transaction):
-        chain_id = unsigned_transaction.v
-        (v, r, s) = sign_transaction_hash(eth_key, transaction_hash, chain_id)
-    elif isinstance(unsigned_transaction, TypedTransaction):
-        # Each transaction type dictates its payload, and consequently,
-        # all the funky logic around the `v` signature field is both obsolete &&
-        # incorrect. We want to obtain the raw `v` and delegate
-        # to the transaction type itself.
-        (v, r, s) = eth_key.sign_msg_hash(transaction_hash).vrs
-    else:
-        # Cannot happen, but better for code to be defensive + self-documenting.
-        raise TypeError(f"unknown Transaction object: {type(unsigned_transaction)}")
-
     # serialize transaction with rlp
     encoded_transaction = encode_transaction(unsigned_transaction, vrs=(v, r, s))
 
