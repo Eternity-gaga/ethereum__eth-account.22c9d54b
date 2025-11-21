@@ -92,8 +92,9 @@ class Node(int):
     def serialize(self) -> bytes:
         return self.to_bytes(4, byteorder="big")
 
-    def encode(self) -> str:
-        return str(self.index) + self.TAG
+    def encode(self) ->str:
+        """TODO: Implement this function"""
+        return f"{self.index}{self.TAG}"
 
     @staticmethod
     def decode(node: str) -> Union["SoftNode", "HardNode"]:
@@ -107,11 +108,6 @@ class Node(int):
         else:
             node_class = SoftNode
             node_index = node
-
-        try:
-            node_value = int(node_index)
-        except ValueError as err:
-            raise ValidationError(f"'{node_index}' is not a valid node index.") from err
 
         return node_class(node_value)
 
