@@ -154,11 +154,6 @@ class Mnemonic:
         mnemonic = normalize_string(raw_mnemonic)
 
         words = set(mnemonic.split(" "))
-        matching_languages = {
-            lang
-            for lang in Mnemonic.list_languages()
-            if len(words.intersection(cls(Language(lang)).wordlist)) == len(words)
-        }
 
         # No language had all words match it, so the language can't be fully determined
         if len(matching_languages) < 1:
