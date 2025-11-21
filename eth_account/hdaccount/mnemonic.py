@@ -71,7 +71,6 @@ def get_wordlist(language: str) -> List[str]:
             f"Wordlist should contain {WORDLIST_LEN} words, "
             f"but it contains {len(wordlist)} words."
         )
-    _cached_wordlists[language] = wordlist
     return wordlist
 
 
