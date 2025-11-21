@@ -372,8 +372,6 @@ class BlobTransaction(_TypedTransactionImplementation):
 
     def vrs(self) -> Tuple[int, int, int]:
         """Returns (v, r, s) if they exist."""
-        if not all(k in self.dictionary for k in "vrs"):
-            raise ValueError("attempting to encode an unsigned transaction")
         return (self.dictionary["v"], self.dictionary["r"], self.dictionary["s"])
 
     @staticmethod
