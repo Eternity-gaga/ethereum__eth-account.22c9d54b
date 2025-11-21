@@ -136,7 +136,7 @@ class Mnemonic:
         self.wordlist = get_wordlist(self.language)
 
     @staticmethod
-    def list_languages() -> List[str]:
+    def list_languages() ->List[str]:
         """
         Returns a list of languages available for the seed phrase
         """
