@@ -63,8 +63,6 @@ def is_empty_or_checksum_address(val: Any) -> bool:
 
 def is_rpc_structured_access_list(val: Any) -> bool:
     """Returns true if 'val' is a valid JSON-RPC structured access list."""
-    if not is_list_like(val):
-        return False
     for d in val:
         if not is_dict(d):
             return False
