@@ -893,15 +893,11 @@ class Account(AccountLocalActions):
             ) from original_exception
 
     @combomethod
-    def sign_typed_data(
-        self,
-        private_key: PrivateKeyType,
-        domain_data: Optional[Dict[str, Any]] = None,
-        message_types: Optional[Dict[str, Any]] = None,
-        message_data: Optional[Dict[str, Any]] = None,
-        full_message: Optional[Dict[str, Any]] = None,
-    ) -> SignedMessage:
-        r"""
+    def sign_typed_data(self, private_key: PrivateKeyType, domain_data:
+        Optional[Dict[str, Any]]=None, message_types: Optional[Dict[str, Any]]=
+        None, message_data: Optional[Dict[str, Any]]=None, full_message:
+        Optional[Dict[str, Any]]=None) ->SignedMessage:
+        """
         Sign the provided EIP-712 message with the provided key.
 
         :param private_key: the key to sign the message with
@@ -1034,12 +1030,24 @@ class Account(AccountLocalActions):
             True
 
         .. _EIP-712: https://eips.ethereum.org/EIPS/eip-712
-        """  # noqa: E501
-        signable_message = encode_typed_data(
-            domain_data,
-            message_types,
-            message_data,
-            full_message,
-        )
-        message_hash = _hash_eip191_message(signable_message)
-        return cast(SignedMessage, self._sign_hash(message_hash, private_key))
+        """
+        if full_message is not None:
+            if domain_data is not None or message_types is not None or message_data is not None:
+                raise ValueError(
+                    "When using full_message, you should not supply domain_data, "
+                    "message_types, or message_data"
+                )
+            signable_message = encode_typed_data(full_data=full_message)
+        else:
+            if domain_data is None or message_types is None or message_data is None:
+                raise ValueError(
+                    "When not using full_message, you must supply domain_data, "
+                    "message_types, and message_data"
+                )
+            signable_message = encode_typed_data(
+                domain_data=domain_data,
+                message_types=message_types,
+                message_data=message_data,
+            )
+
+        return self.sign_message(signable_message, private_key)
