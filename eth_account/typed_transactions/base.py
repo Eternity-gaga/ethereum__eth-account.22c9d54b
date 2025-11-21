@@ -155,7 +155,7 @@ class BlobVersionedHash(_BlobDataElement):
         return v
 
 
-class BlobPooledTransactionData(BaseModel):
+class BlobPooledTransactionData():
     """
     Represents the blob data for a type 3 `PooledTransaction` as defined by
     EIP-4844. This class takes blobs as bytes and computes the corresponding
