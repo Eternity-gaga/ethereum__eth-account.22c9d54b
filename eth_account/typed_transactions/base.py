@@ -241,21 +241,24 @@ class _TypedTransactionImplementation(ABC):
     Abstract class that every typed transaction must implement.
     Should not be imported or used by clients of the library.
     """
-
     blob_data: Optional[BlobPooledTransactionData] = None
 
     @abstractmethod
-    def hash(self) -> bytes:
+    def hash(self) ->bytes:
+        """TODO: Implement this function"""
         pass
 
     @abstractmethod
-    def payload(self) -> bytes:
+    def payload(self) ->bytes:
+        """TODO: Implement this function"""
         pass
 
     @abstractmethod
-    def as_dict(self) -> Dict[str, Any]:
+    def as_dict(self) ->Dict[str, Any]:
+        """TODO: Implement this function"""
         pass
 
     @abstractmethod
-    def vrs(self) -> Tuple[int, int, int]:
+    def vrs(self) ->Tuple[int, int, int]:
+        """TODO: Implement this function"""
         pass
