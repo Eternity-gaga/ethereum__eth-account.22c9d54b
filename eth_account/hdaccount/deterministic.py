@@ -96,24 +96,28 @@ class Node(int):
         return str(self.index) + self.TAG
 
     @staticmethod
-    def decode(node: str) -> Union["SoftNode", "HardNode"]:
-        if len(node) < 1:
-            raise ValidationError("Cannot use empty string")
-
-        node_class: Union[Type["SoftNode"], Type["HardNode"]]
+    def decode(node: str) ->Union['SoftNode', 'HardNode']:
+        """TODO: Implement this function"""
+        if not node:
+            raise ValidationError("Empty node string")
+    
+        # Check for hard node suffix
+        is_hard = False
         if node[-1] in HARD_NODE_SUFFIXES:
-            node_class = HardNode
-            node_index = node[:-1]
-        else:
-            node_class = SoftNode
-            node_index = node
-
+            is_hard = True
+            node = node[:-1]
+    
+        # Parse the numeric part
         try:
-            node_value = int(node_index)
-        except ValueError as err:
-            raise ValidationError(f"'{node_index}' is not a valid node index.") from err
-
-        return node_class(node_value)
+            index = int(node)
+        except ValueError:
+            raise ValidationError(f"Invalid node format: {node}")
+    
+        # Create appropriate node type
+        if is_hard:
+            return HardNode(index)
+        else:
+            return SoftNode(index)
 
 
 class SoftNode(Node):
