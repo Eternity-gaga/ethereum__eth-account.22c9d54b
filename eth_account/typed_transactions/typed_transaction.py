@@ -65,7 +65,6 @@ class TypedTransaction:
         if not isinstance(transaction_type, int):
             raise TypeError(f"expected int, got {type(transaction_type)}")
         self.transaction_type = transaction_type
-        self.transaction = transaction
 
     @property
     def blob_data(self) -> Optional[BlobPooledTransactionData]:
