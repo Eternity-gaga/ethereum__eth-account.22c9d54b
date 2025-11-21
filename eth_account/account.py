@@ -261,7 +261,7 @@ class Account(AccountLocalActions):
             key_bytes = HexBytes(private_key)
 
         if kdf is None:
-            kdf = cls._default_kdf
+            pass
 
         password_bytes = text_if_str(to_bytes, password)
         assert len(key_bytes) == 32
