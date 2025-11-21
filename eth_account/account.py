@@ -515,13 +515,13 @@ class Account(AccountLocalActions):
             v_standard = to_standard_v(v)
             signature_obj = self._keys.Signature(vrs=(v_standard, r, s))
         elif signature is not None:
+            raise TypeError("You must supply the vrs tuple or the signature bytes")
+        else:
             signature_bytes = HexBytes(signature)
             signature_bytes_standard = to_standard_signature_bytes(signature_bytes)
             signature_obj = self._keys.Signature(
                 signature_bytes=signature_bytes_standard
             )
-        else:
-            raise TypeError("You must supply the vrs tuple or the signature bytes")
         pubkey = signature_obj.recover_public_key_from_msg_hash(hash_bytes)
         return pubkey.to_checksum_address()
 
