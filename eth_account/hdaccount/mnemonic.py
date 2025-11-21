@@ -272,7 +272,21 @@ class Mnemonic:
                 return prefix
 
     def expand(self, mnemonic: str) -> str:
-        return " ".join(map(self.expand_word, mnemonic.split(" ")))
+        """Expand abbreviated words in mnemonic phrase to their full form from the wordlist.
+    
+        Args:
+            mnemonic: The mnemonic phrase potentially containing abbreviated words
+        
+        Returns:
+            The expanded mnemonic phrase with all uniquely identifiable abbreviations
+            replaced with their full wordlist equivalents
+        """
+        words = normalize_string(mnemonic).split(" ")
+        expanded_words = [self.expand_word(word) for word in words]
+        if self.language == "japanese":
+            return "\u3000".join(expanded_words)
+        else:
+            return " ".join(expanded_words)
 
     @classmethod
     def to_seed(cls, checked_mnemonic: str, passphrase: str = "") -> bytes:
