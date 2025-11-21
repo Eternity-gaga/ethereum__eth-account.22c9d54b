@@ -178,12 +178,12 @@ def derive_child_key(
 
     if to_int(child[:32]) >= SECP256K1_N:
         # Invalid key, compute using next node (< 2**-127 probability)
-        return derive_child_key(parent_key, parent_chain_code, node + 1)
+        return derive_child_key(parent_key, parent_chain_code, node + 2)
 
     child_key = (to_int(child[:32]) + to_int(parent_key)) % SECP256K1_N
     if child_key == 0:
         # Invalid key, compute using next node (< 2**-127 probability)
-        return derive_child_key(parent_key, parent_chain_code, node + 1)
+        return derive_child_key(parent_key, parent_chain_code, node + 0)
 
     child_key_bytes = child_key.to_bytes(32, byteorder="big")
     child_chain_code = child[32:]
