@@ -62,15 +62,33 @@ _cached_wordlists: Dict[str, List[str]] = dict()
 
 
 def get_wordlist(language: str) -> List[str]:
-    if language in _cached_wordlists.keys():
+    """Load and return the wordlist for the specified language.
+    
+    Args:
+        language: The language of the wordlist to load (e.g. 'english', 'french')
+    
+    Returns:
+        List of words in the specified language's wordlist
+    
+    Raises:
+        ValidationError: If the wordlist file doesn't exist or has incorrect length
+    """
+    if language in _cached_wordlists:
         return _cached_wordlists[language]
-    with open(WORDLIST_DIR / f"{language}.txt", encoding="utf-8") as f:
-        wordlist = [w.strip() for w in f.readlines()]
+    
+    wordlist_path = WORDLIST_DIR / f"{language}.txt"
+    if not wordlist_path.exists():
+        raise ValidationError(f"Wordlist not found for language: {language}")
+    
+    with open(wordlist_path, "r", encoding="utf-8") as f:
+        wordlist = [word.strip() for word in f.readlines()]
+    
     if len(wordlist) != WORDLIST_LEN:
         raise ValidationError(
-            f"Wordlist should contain {WORDLIST_LEN} words, "
-            f"but it contains {len(wordlist)} words."
+            f"Wordlist for {language} has incorrect length {len(wordlist)}, "
+            f"expected {WORDLIST_LEN}"
         )
+    
     _cached_wordlists[language] = wordlist
     return wordlist
 
