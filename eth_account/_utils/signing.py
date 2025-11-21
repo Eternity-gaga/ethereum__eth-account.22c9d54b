@@ -41,39 +41,37 @@ INTENDED_VALIDATOR_SIGN_VERSION = b"\x00"  # Hex value 0x00
 STRUCTURED_DATA_SIGN_VERSION = b"\x01"  # Hex value 0x01
 
 
-def sign_transaction_dict(
-    eth_key: PrivateKey,
-    transaction_dict: TransactionDictType,
-    blobs: Optional[Blobs] = None,
-) -> Tuple[int, int, int, bytes]:
-    # generate RLP-serializable transaction, with defaults filled
-    unsigned_transaction = serializable_unsigned_transaction_from_dict(
-        transaction_dict, blobs=blobs
-    )
-
-    transaction_hash = unsigned_transaction.hash()
-
-    # detect chain
-    if isinstance(unsigned_transaction, UnsignedTransaction):
-        chain_id = None
-        (v, r, s) = sign_transaction_hash(eth_key, transaction_hash, chain_id)
-    elif isinstance(unsigned_transaction, Transaction):
-        chain_id = unsigned_transaction.v
-        (v, r, s) = sign_transaction_hash(eth_key, transaction_hash, chain_id)
-    elif isinstance(unsigned_transaction, TypedTransaction):
-        # Each transaction type dictates its payload, and consequently,
-        # all the funky logic around the `v` signature field is both obsolete &&
-        # incorrect. We want to obtain the raw `v` and delegate
-        # to the transaction type itself.
-        (v, r, s) = eth_key.sign_msg_hash(transaction_hash).vrs
+def sign_transaction_dict(eth_key: PrivateKey, transaction_dict:
+    TransactionDictType, blobs: Optional[Blobs]=None) ->Tuple[int, int, int,
+    bytes]:
+    """Sign a transaction dictionary and return the signature components and raw transaction bytes"""
+    # Create unsigned transaction from dict
+    unsigned_txn = serializable_unsigned_transaction_from_dict(transaction_dict)
+    
+    # Create typed transaction
+    txn = TypedTransaction.from_dict(transaction_dict)
+    
+    # Get chain ID if present
+    chain_id = transaction_dict.get('chainId')
+    
+    # Hash the unsigned transaction
+    if blobs is not None:
+        # Handle blob transactions (EIP-4844)
+        txn_hash = txn.hash()
     else:
-        # Cannot happen, but better for code to be defensive + self-documenting.
-        raise TypeError(f"unknown Transaction object: {type(unsigned_transaction)}")
-
-    # serialize transaction with rlp
-    encoded_transaction = encode_transaction(unsigned_transaction, vrs=(v, r, s))
-
-    return (v, r, s, encoded_transaction)
+        txn_hash = unsigned_txn.hash()
+    
+    # Sign the hash
+    v, r, s = sign_transaction_hash(eth_key, txn_hash, chain_id)
+    
+    # Encode the signed transaction
+    if blobs is not None:
+        # Handle blob transactions
+        signed_txn = encode_transaction(txn, vrs=(v, r, s), blobs=blobs)
+    else:
+        signed_txn = encode_transaction(unsigned_txn, vrs=(v, r, s))
+    
+    return (v, r, s, signed_txn)
 
 
 def hash_of_signed_transaction(txn_obj: Transaction) -> Bytes32:
