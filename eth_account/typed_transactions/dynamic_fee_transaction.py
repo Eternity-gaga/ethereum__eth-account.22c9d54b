@@ -189,11 +189,10 @@ class DynamicFeeTransaction(_TypedTransactionImplementation):
         rpc_structured_dict["type"] = cls.transaction_type
         return cls.from_dict(rpc_structured_dict)
 
-    def as_dict(self) -> Dict[str, Any]:
+    def as_dict(self) ->Dict[str, Any]:
         """Returns this transaction as a dictionary."""
-        dictionary = self.dictionary.copy()
-        dictionary["type"] = self.__class__.transaction_type
-        return dictionary
+        """TODO: Implement this function"""
+        return self.dictionary
 
     def hash(self) -> bytes:
         """
