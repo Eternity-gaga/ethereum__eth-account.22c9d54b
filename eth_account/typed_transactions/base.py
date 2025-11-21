@@ -258,4 +258,5 @@ class _TypedTransactionImplementation(ABC):
 
     @abstractmethod
     def vrs(self) -> Tuple[int, int, int]:
-        pass
+        """Returns the signature components v, r, s of the transaction"""
+        return (self.v, self.r, self.s)
