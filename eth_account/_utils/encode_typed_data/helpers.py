@@ -19,8 +19,9 @@ def _get_eip712_solidity_types() -> List[str]:
 EIP712_SOLIDITY_TYPES = _get_eip712_solidity_types()
 
 
-def is_array_type(type_: str) -> bool:
-    return type_.endswith("]")
+def is_array_type(type_: str) ->bool:
+    """TODO: Implement this function"""
+    return "[" in type_ and "]" in type_ and type_.index("[") < type_.index("]")
 
 
 def is_0x_prefixed_hexstr(value: Any) -> bool:

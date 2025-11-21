@@ -32,10 +32,6 @@ def get_primary_type(types: Dict[str, List[Dict[str, str]]]) -> str:
 
     for type_ in custom_types:
         type_fields = types[type_]
-        for field in type_fields:
-            parsed_type = parse_core_array_type(field["type"])
-            if parsed_type in custom_types and parsed_type != type_:
-                custom_types_that_are_deps.add(parsed_type)
 
     primary_type = list(custom_types.difference(custom_types_that_are_deps))
     if len(primary_type) == 1:
