@@ -370,10 +370,10 @@ class BlobTransaction(_TypedTransactionImplementation):
 
         return cast(bytes, payload)
 
-    def vrs(self) -> Tuple[int, int, int]:
+    def vrs(self) ->Tuple[int, int, int]:
         """Returns (v, r, s) if they exist."""
-        if not all(k in self.dictionary for k in "vrs"):
-            raise ValueError("attempting to encode an unsigned transaction")
+        if not all(k in self.dictionary for k in ("v", "r", "s")):
+            raise ValueError("Signature values v, r, s not found in transaction")
         return (self.dictionary["v"], self.dictionary["r"], self.dictionary["s"])
 
     @staticmethod
