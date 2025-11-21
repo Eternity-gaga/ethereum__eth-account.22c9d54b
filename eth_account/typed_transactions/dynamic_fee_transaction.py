@@ -108,32 +108,56 @@ class DynamicFeeTransaction(_TypedTransactionImplementation):
         self.dictionary = dictionary
 
     @classmethod
-    def assert_valid_fields(cls, dictionary: Dict[str, Any]) -> None:
-        transaction_valid_values = merge(
-            LEGACY_TRANSACTION_VALID_VALUES,
-            {
-                "type": is_int_or_prefixed_hexstr,
-                "maxPriorityFeePerGas": is_int_or_prefixed_hexstr,
-                "maxFeePerGas": is_int_or_prefixed_hexstr,
-                "accessList": is_rpc_structured_access_list,
-            },
-        )
+    def assert_valid_fields(cls, dictionary: Dict[str, Any]) ->None:
+        """TODO: Implement this function"""
+        required_fields = {
+            "chainId",
+            "nonce",
+            "maxPriorityFeePerGas",
+            "maxFeePerGas",
+            "gas",
+            "to",
+            "value",
+            "data",
+            "accessList",
+        }
+        missing_fields = required_fields - set(dictionary.keys())
+        if missing_fields:
+            raise ValueError(f"Missing required fields: {missing_fields}")
 
-        if "v" in dictionary and dictionary["v"] == 0:
-            # This is insane logic that is required because the way we evaluate
-            # correct types is in the `if not all()` branch below, and 0 obviously
-            # maps to the int(0), which maps to False... This was not an issue in
-            # non-typed transaction because v=0, couldn't exist with the chain offset.
-            dictionary["v"] = "0x0"
-        valid_fields = apply_formatters_to_dict(
-            transaction_valid_values,
-            dictionary,
-        )  # type: Dict[str, Any]
-        if not all(valid_fields.values()):
-            invalid = {
-                key: dictionary[key] for key, valid in valid_fields.items() if not valid
-            }
-            raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
+        # Validate numeric fields
+        numeric_fields = {
+            "chainId",
+            "nonce",
+            "maxPriorityFeePerGas",
+            "maxFeePerGas",
+            "gas",
+            "value",
+        }
+        for field in numeric_fields:
+            if not is_int_or_prefixed_hexstr(dictionary[field]):
+                raise ValueError(f"{field} must be an integer or hex string")
+
+        # Validate max fee >= priority fee
+        max_fee = dictionary["maxFeePerGas"]
+        priority_fee = dictionary["maxPriorityFeePerGas"]
+        if isinstance(max_fee, str) or isinstance(priority_fee, str):
+            max_fee = int(max_fee, 16) if isinstance(max_fee, str) else max_fee
+            priority_fee = int(priority_fee, 16) if isinstance(priority_fee, str) else priority_fee
+        if priority_fee > max_fee:
+            raise ValueError("maxPriorityFeePerGas cannot exceed maxFeePerGas")
+
+        # Validate address field
+        if not is_int_or_prefixed_hexstr(dictionary["to"]):
+            raise ValueError("to must be an address in hex string format")
+
+        # Validate data field
+        if not isinstance(dictionary["data"], (str, bytes)):
+            raise ValueError("data must be hex string or bytes")
+
+        # Validate access list
+        if not is_rpc_structured_access_list(dictionary["accessList"]):
+            raise ValueError("accessList must be properly formatted")
 
     @classmethod
     def from_dict(
