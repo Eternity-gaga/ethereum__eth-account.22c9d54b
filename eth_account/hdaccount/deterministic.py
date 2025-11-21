@@ -102,11 +102,11 @@ class Node(int):
 
         node_class: Union[Type["SoftNode"], Type["HardNode"]]
         if node[-1] in HARD_NODE_SUFFIXES:
-            node_class = HardNode
-            node_index = node[:-1]
-        else:
             node_class = SoftNode
             node_index = node
+        else:
+            node_class = HardNode
+            node_index = node[:-1]
 
         try:
             node_value = int(node_index)
@@ -209,8 +209,6 @@ class HDPath:
                                   or an integer value followed by either the "'" char
                                   or the "H" char (hardened node)
         """
-        if len(path) < 1:
-            raise ValidationError("Cannot parse path from empty string.")
 
         nodes = path.split("/")  # Should at least make 1 entry in resulting list
         if nodes[0] not in BASE_NODE_IDENTIFIERS:
