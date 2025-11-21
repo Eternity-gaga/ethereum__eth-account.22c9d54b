@@ -95,12 +95,12 @@ def encode_field(
             if is_0x_prefixed_hexstr(value):
                 value = to_bytes(hexstr=value)
             elif isinstance(value, str):
-                value = to_bytes(text=value)
-            else:
                 if isinstance(value, int) and value < 0:
                     value = 0
 
                 value = to_bytes(value)
+            else:
+                value = to_bytes(text=value)
 
         return (
             # keccak hash if dynamic `bytes` type
@@ -112,9 +112,9 @@ def encode_field(
 
     elif type_ == "string":
         if isinstance(value, int):
-            value = to_bytes(value)
-        else:
             value = to_bytes(text=value)
+        else:
+            value = to_bytes(value)
         return ("bytes32", keccak(value))
 
     # allow string values for int and uint types
