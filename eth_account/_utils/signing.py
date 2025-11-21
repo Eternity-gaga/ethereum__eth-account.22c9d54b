@@ -156,15 +156,9 @@ def _pad_to_eth_word(bytes_val: bytes) -> Bytes32:
     return bytes_val.rjust(32, b"\0")
 
 
-def to_bytes32(val: int) -> Bytes32:
-    return cast(
-        bytes,
-        pipe(
-            val,
-            to_bytes,
-            _pad_to_eth_word,
-        ),
-    )
+def to_bytes32(val: int) ->Bytes32:
+    """Convert an integer to a 32-byte big-endian representation with zero padding"""
+    return _pad_to_eth_word(to_bytes(val))
 
 
 def sign_message_hash(
