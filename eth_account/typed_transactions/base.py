@@ -169,12 +169,6 @@ class BlobPooledTransactionData(BaseModel):
 
     blobs: List[Blob]
 
-    def _kzg_to_versioned_hash(self, kzg_commitment: BlobKZGCommitment) -> bytes:
-        return (
-            self._versioned_hash_version_kzg
-            + hashlib.sha256(kzg_commitment.data).digest()[1:]
-        )
-
     @field_validator("blobs")
     def validate_blobs(cls, v: List[Blob]) -> List[Blob]:
         if len(v) == 0:
