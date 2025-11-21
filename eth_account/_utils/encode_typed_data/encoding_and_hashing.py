@@ -44,87 +44,57 @@ def get_primary_type(types: Dict[str, List[Dict[str, str]]]) -> str:
         raise ValueError("Unable to determine primary type")
 
 
-def encode_field(
-    types: Dict[str, List[Dict[str, str]]],
-    name: str,
-    type_: str,
-    value: Any,
-) -> Tuple[str, Union[int, bytes]]:
-    if type_ in types.keys():
-        # type is a custom type
-        if value is None:
-            return ("bytes32", b"\x00" * 32)
-        else:
-            return ("bytes32", keccak(encode_data(type_, types, value)))
-
-    elif type_ in ["string", "bytes"] and value is None:
-        return ("bytes32", b"")
-
-    # None is allowed only for custom and dynamic types
-    elif value is None:
-        raise ValueError(f"Missing value for field `{name}` of type `{type_}`")
-
-    elif is_array_type(type_):
-        # handle array type with non-array value
+def encode_field(types: Dict[str, List[Dict[str, str]]], name: str, type_:
+    str, value: Any) ->Tuple[str, Union[int, bytes]]:
+    """TODO: Implement this function"""
+    if is_array_type(type_):
+        parent_type = parse_parent_array_type(type_)
         if not isinstance(value, list):
-            raise ValueError(
-                f"Invalid value for field `{name}` of type `{type_}`: "
-                f"expected array, got `{value}` of type `{type(value)}`"
-            )
-
-        parsed_type = parse_parent_array_type(type_)
-        type_value_pairs = [
-            encode_field(types, name, parsed_type, item) for item in value
-        ]
-        if not type_value_pairs:
-            # the keccak hash of `encode((), ())`
-            return (
-                "bytes32",
-                b"\xc5\xd2F\x01\x86\xf7#<\x92~}\xb2\xdc\xc7\x03\xc0\xe5\x00\xb6S\xca\x82';{\xfa\xd8\x04]\x85\xa4p",  # noqa: E501
-            )
-
-        data_types, data_hashes = zip(*type_value_pairs)
-        return ("bytes32", keccak(encode(data_types, data_hashes)))
-
-    elif type_ == "bool":
-        return (type_, bool(value))
-
-    # all bytes types allow hexstr and str values
-    elif type_.startswith("bytes"):
-        if not isinstance(value, bytes):
-            if is_0x_prefixed_hexstr(value):
+            raise ValueError(f"Expected array value for type {type_}")
+        encoded_elements = []
+        for element in value:
+            _, encoded_element = encode_field(types, name, parent_type, element)
+            encoded_elements.append(encoded_element)
+        return (type_, bytes(keccak(b''.join(encoded_elements))))
+    
+    core_type = parse_core_array_type(type_)
+    if core_type in EIP712_SOLIDITY_TYPES:
+        if core_type == "string":
+            if not isinstance(value, str):
+                raise ValueError(f"Expected string value for type {type_}")
+            return (type_, bytes(keccak(text=value)))
+        elif core_type == "bytes":
+            if not isinstance(value, (str, bytes)):
+                raise ValueError(f"Expected bytes/hex string for type {type_}")
+            if isinstance(value, str):
+                if not is_0x_prefixed_hexstr(value):
+                    raise ValueError(f"Expected hex string for type {type_}")
                 value = to_bytes(hexstr=value)
-            elif isinstance(value, str):
-                value = to_bytes(text=value)
-            else:
-                if isinstance(value, int) and value < 0:
-                    value = 0
-
-                value = to_bytes(value)
-
-        return (
-            # keccak hash if dynamic `bytes` type
-            ("bytes32", keccak(value))
-            if type_ == "bytes"
-            # if fixed bytesXX type, do not hash
-            else (type_, value)
-        )
-
-    elif type_ == "string":
-        if isinstance(value, int):
-            value = to_bytes(value)
-        else:
-            value = to_bytes(text=value)
-        return ("bytes32", keccak(value))
-
-    # allow string values for int and uint types
-    elif isinstance(value, str) and type_.startswith(("int", "uint")):
-        if is_0x_prefixed_hexstr(value):
+            return (type_, bytes(keccak(value)))
+        elif core_type == "bool":
+            if not isinstance(value, bool):
+                raise ValueError(f"Expected boolean value for type {type_}")
+            return (type_, int(value))
+        elif core_type.startswith(("uint", "int")):
+            if not isinstance(value, (str, int)):
+                raise ValueError(f"Expected integer value for type {type_}")
+            if isinstance(value, str):
+                if not value.isdigit():
+                    raise ValueError(f"Expected numeric string for type {type_}")
+                value = int(value)
+            return (type_, value)
+        elif core_type == "address":
+            if not isinstance(value, str):
+                raise ValueError(f"Expected address string for type {type_}")
             return (type_, to_int(hexstr=value))
         else:
-            return (type_, to_int(text=value))
-
-    return (type_, value)
+            return (type_, value)
+    elif core_type in types:
+        if value is None:
+            raise ValueError(f"Expected non-null value for type {type_}")
+        return (type_, hash_struct(core_type, types, value))
+    else:
+        raise ValueError(f"Invalid type {type_}")
 
 
 def find_type_dependencies(
