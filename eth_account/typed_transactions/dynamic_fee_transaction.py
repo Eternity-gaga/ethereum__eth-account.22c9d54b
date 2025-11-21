@@ -168,26 +168,41 @@ class DynamicFeeTransaction(_TypedTransactionImplementation):
         )
 
     @classmethod
-    def from_bytes(cls, encoded_transaction: HexBytes) -> "DynamicFeeTransaction":
+    def from_bytes(cls, encoded_transaction: HexBytes) -> 'DynamicFeeTransaction':
         """Builds a DynamicFeeTransaction from a signed encoded transaction."""
-        if not isinstance(encoded_transaction, HexBytes):
-            raise TypeError(f"expected Hexbytes, got type: {type(encoded_transaction)}")
-        if not (
-            len(encoded_transaction) > 0
-            and encoded_transaction[0] == cls.transaction_type
-        ):
-            raise ValueError("unexpected input")
-        # Format is (0x02 || TransactionPayload)
-        # We strip the prefix, and RLP unmarshal the payload into our
-        # signed transaction serializer.
-        transaction_payload = encoded_transaction[1:]
-        rlp_serializer = cls._signed_transaction_serializer
-        dictionary = rlp_serializer.from_bytes(  # type: ignore
-            transaction_payload
-        ).as_dict()
-        rpc_structured_dict = transaction_rlp_to_rpc_structure(dictionary)
-        rpc_structured_dict["type"] = cls.transaction_type
-        return cls.from_dict(rpc_structured_dict)
+        if not encoded_transaction:
+            raise ValueError("Empty transaction data")
+    
+        # First byte is the transaction type
+        if encoded_transaction[0] != cls.transaction_type:
+            raise ValueError(
+                f"expected transaction type {cls.transaction_type}, "
+                f"got {encoded_transaction[0]}"
+            )
+    
+        # The rest is RLP encoded transaction data
+        rlp_data = encoded_transaction[1:]
+        decoded = rlp.decode(rlp_data, cls._signed_transaction_serializer)
+    
+        # Convert to dictionary format
+        transaction_dict = {
+            'chainId': decoded.chainId,
+            'nonce': decoded.nonce,
+            'maxPriorityFeePerGas': decoded.maxPriorityFeePerGas,
+            'maxFeePerGas': decoded.maxFeePerGas,
+            'gas': decoded.gas,
+            'to': decoded.to,
+            'value': decoded.value,
+            'data': decoded.data,
+            'accessList': decoded.accessList,
+            'v': decoded.v,
+            'r': decoded.r,
+            's': decoded.s,
+        }
+    
+        # Apply formatters and create transaction
+        formatted_dict = apply_formatters_to_dict(TYPED_TRANSACTION_FORMATTERS, transaction_dict)
+        return cls(dictionary=formatted_dict)
 
     def as_dict(self) -> Dict[str, Any]:
         """Returns this transaction as a dictionary."""
