@@ -118,13 +118,6 @@ class DynamicFeeTransaction(_TypedTransactionImplementation):
                 "accessList": is_rpc_structured_access_list,
             },
         )
-
-        if "v" in dictionary and dictionary["v"] == 0:
-            # This is insane logic that is required because the way we evaluate
-            # correct types is in the `if not all()` branch below, and 0 obviously
-            # maps to the int(0), which maps to False... This was not an issue in
-            # non-typed transaction because v=0, couldn't exist with the chain offset.
-            dictionary["v"] = "0x0"
         valid_fields = apply_formatters_to_dict(
             transaction_valid_values,
             dictionary,
