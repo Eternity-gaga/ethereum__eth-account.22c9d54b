@@ -152,37 +152,62 @@ class BlobTransaction(_TypedTransactionImplementation):
                 )
 
     @classmethod
-    def assert_valid_fields(
-        cls,
-        dictionary: Dict[str, Any],
-        has_blobs: bool = False,
-    ) -> None:
-        transaction_valid_values = merge(
-            LEGACY_TRANSACTION_VALID_VALUES,
-            {
-                "type": is_int_or_prefixed_hexstr,
-                "maxPriorityFeePerGas": is_int_or_prefixed_hexstr,
-                "maxFeePerGas": is_int_or_prefixed_hexstr,
-                "accessList": is_rpc_structured_access_list,
-                "maxFeePerBlobGas": is_int_or_prefixed_hexstr,
-            },
-        )
-        if not has_blobs:
-            transaction_valid_values[
-                "blobVersionedHashes"
-            ] = is_sequence_of_bytes_or_hexstr(item_bytes_size=32, can_be_empty=False)
+    def assert_valid_fields(cls, dictionary: Dict[str, Any], has_blobs: bool=False
+        ) ->None:
+        """Validate all fields in the dictionary match expected types and values for a blob transaction."""
+        if not isinstance(dictionary, dict):
+            raise ValidationError("Transaction must be supplied as a dictionary")
 
-        if "v" in dictionary and dictionary["v"] == 0:
-            dictionary["v"] = "0x0"
-        valid_fields = apply_formatters_to_dict(
-            transaction_valid_values,
-            dictionary,
-        )  # type: Dict[str, Any]
-        if not all(valid_fields.values()):
-            invalid = {
-                key: dictionary[key] for key, valid in valid_fields.items() if not valid
-            }
-            raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
+        if "type" in dictionary and dictionary["type"] != cls.transaction_type:
+            raise ValidationError(
+                f"expected transaction type {cls.transaction_type}, got {dictionary.get('type')}"
+            )
+
+        required_fields = {
+            "chainId",
+            "nonce",
+            "maxPriorityFeePerGas",
+            "maxFeePerGas",
+            "gas",
+            "to",
+            "value",
+            "data",
+            "maxFeePerBlobGas",
+            "blobVersionedHashes",
+        }
+
+        missing_fields = required_fields - set(dictionary.keys())
+        if missing_fields:
+            raise ValidationError(f"Missing required fields: {missing_fields}")
+
+        if has_blobs and "blobVersionedHashes" not in dictionary:
+            raise ValidationError("blobVersionedHashes must be provided when blobs are present")
+
+        for field in (
+            "chainId",
+            "nonce",
+            "maxPriorityFeePerGas",
+            "maxFeePerGas",
+            "gas",
+            "value",
+            "maxFeePerBlobGas",
+        ):
+            if not is_int_or_prefixed_hexstr(dictionary[field]):
+                raise ValidationError(f"{field} must be an integer or hex string")
+
+        if not isinstance(dictionary["to"], (str, bytes, int)) and dictionary["to"] != b"":
+            raise ValidationError("to must be an address or empty bytes")
+
+        if not isinstance(dictionary["data"], (str, bytes)):
+            raise ValidationError("data must be a hex string or bytes")
+
+        if "accessList" in dictionary and not is_rpc_structured_access_list(
+            dictionary["accessList"]
+        ):
+            raise ValidationError("accessList must be a properly formatted access list")
+
+        if not is_sequence_of_bytes_or_hexstr(dictionary["blobVersionedHashes"]):
+            raise ValidationError("blobVersionedHashes must be a sequence of bytes or hex strings")
 
     @classmethod
     def from_dict(
