@@ -190,7 +190,6 @@ class AccessListTransaction(_TypedTransactionImplementation):
         # We strip the prefix, and RLP unmarshal the payload into our
         # signed transaction serializer.
         transaction_payload = encoded_transaction[1:]
-        rlp_serializer = cls._signed_transaction_serializer
         dictionary = rlp_serializer.from_bytes(  # type: ignore
             transaction_payload
         ).as_dict()
