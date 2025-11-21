@@ -36,14 +36,98 @@ from eth_account.types import (
 class AccountLocalActions(ABC):
     @classmethod
     @abstractmethod
-    def encrypt(
-        self,
-        private_key: PrivateKeyType,
-        password: str,
-        kdf: Optional[KDFType] = None,
-        iterations: Optional[int] = None,
-    ) -> Dict[str, Any]:
-        pass
+    def encrypt(self, private_key: PrivateKeyType, password: str, kdf: Optional
+        [KDFType]=None, iterations: Optional[int]=None) ->Dict[str, Any]:
+        """TODO: Implement this function"""
+        import uuid
+        from eth_keys import keys
+        from eth_utils import (
+            keccak,
+            to_bytes,
+            to_hex,
+        )
+        from Crypto.Cipher import AES
+        import os
+        import scrypt
+        import hashlib
+    
+        # Generate a random salt
+        salt = os.urandom(32)
+    
+        # Default to scrypt if no KDF specified
+        if kdf is None:
+            kdf = 'scrypt'
+    
+        # Derive key from password using specified KDF
+        if kdf == 'scrypt':
+            # Default parameters for scrypt
+            N = 1 << 18 if iterations is None else iterations
+            r = 8
+            p = 1
+            derived_key = scrypt.hash(password, salt, N, r, p, 32)
+        elif kdf == 'pbkdf2':
+            # Default iterations for pbkdf2
+            c = 262144 if iterations is None else iterations
+            derived_key = hashlib.pbkdf2_hmac('sha256', password.encode(), salt, c, 32)
+        else:
+            raise ValueError("Unsupported KDF: {}".format(kdf))
+    
+        # Generate random IV
+        iv = os.urandom(16)
+    
+        # Create cipher
+        cipher = AES.new(derived_key[:16], AES.MODE_CTR, nonce=iv)
+    
+        # Ensure private key is bytes
+        if isinstance(private_key, str):
+            private_key = to_bytes(hexstr=private_key)
+        elif isinstance(private_key, int):
+            private_key = to_bytes(private_key)
+    
+        # Encrypt private key
+        ciphertext = cipher.encrypt(private_key)
+    
+        # Generate MAC
+        mac = keccak(derived_key[16:32] + ciphertext)
+    
+        # Generate address from private key
+        private_key_obj = keys.PrivateKey(private_key)
+        address = private_key_obj.public_key.to_checksum_address()
+    
+        # Build the result dictionary
+        result = {
+            'version': 3,
+            'id': str(uuid.uuid4()),
+            'address': address,
+            'crypto': {
+                'ciphertext': to_hex(ciphertext),
+                'cipherparams': {
+                    'iv': to_hex(iv),
+                },
+                'cipher': 'aes-128-ctr',
+                'kdf': kdf,
+                'kdfparams': {
+                    'dklen': 32,
+                    'salt': to_hex(salt),
+                },
+                'mac': to_hex(mac),
+            },
+        }
+    
+        # Add KDF-specific parameters
+        if kdf == 'scrypt':
+            result['crypto']['kdfparams'].update({
+                'n': N,
+                'r': r,
+                'p': p,
+            })
+        elif kdf == 'pbkdf2':
+            result['crypto']['kdfparams'].update({
+                'c': c,
+                'prf': 'hmac-sha256',
+            })
+    
+        return result
 
     @combomethod
     @abstractmethod
