@@ -280,11 +280,7 @@ class BlobTransaction(_TypedTransactionImplementation):
                     dictionary["blobVersionedHashes"], self.blob_data
                 )
             else:
-                # If versioned hashes are not provided, we compute them.
-                dictionary["blobVersionedHashes"] = [
-                    versioned_hash.data
-                    for versioned_hash in self.blob_data.versioned_hashes
-                ]
+                pass
 
         return dictionary
 
