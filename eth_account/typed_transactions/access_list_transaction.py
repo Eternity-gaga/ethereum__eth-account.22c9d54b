@@ -246,8 +246,9 @@ class AccessListTransaction(_TypedTransactionImplementation):
         )
         return cast(bytes, payload)
 
-    def vrs(self) -> Tuple[int, int, int]:
+    def vrs(self) ->Tuple[int, int, int]:
         """Returns (v, r, s) if they exist."""
-        if not all(k in self.dictionary for k in "vrs"):
-            raise ValueError("attempting to encode an unsigned transaction")
-        return (self.dictionary["v"], self.dictionary["r"], self.dictionary["s"])
+        v = self.dictionary["v"]
+        r = self.dictionary["r"]
+        s = self.dictionary["s"]
+        return (v, r, s)
