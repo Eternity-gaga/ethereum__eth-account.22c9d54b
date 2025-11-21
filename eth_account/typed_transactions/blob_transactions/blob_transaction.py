@@ -344,29 +344,6 @@ class BlobTransaction(_TypedTransactionImplementation):
             raise ValueError("attempting to encode an unsigned transaction")
 
         rlp_structured_dict = transaction_rpc_to_rlp_structure(self.dictionary)
-        if self.blob_data is None:
-            # `TransactionPayload` as defined in EIP-4844
-            # rlp([tx_payload_body])
-            rlp_serializer = self.__class__._signed_transaction_serializer
-            payload = rlp.encode(rlp_serializer.from_dict(rlp_structured_dict))  # type: ignore # noqa: E501
-        else:
-            # `PooledTransaction` as defined in EIP-4844
-            # rlp([tx_payload_body, blobs, commitments, proofs])
-            rlp_serializer = self.__class__._signed_pooled_transaction_serializer
-            pooled_txn_as_dict = {
-                "tx_payload_body": tuple(
-                    rlp_structured_dict[key]
-                    for key, _val in (
-                        self.unsigned_transaction_fields + self.signature_fields
-                    )
-                ),
-                "blobs": [blob.as_bytes() for blob in self.blob_data.blobs],
-                "commitments": [
-                    commitment.as_bytes() for commitment in self.blob_data.commitments
-                ],
-                "proofs": [proof.as_bytes() for proof in self.blob_data.proofs],
-            }
-            payload = rlp.encode(rlp_serializer.from_dict(pooled_txn_as_dict))  # type: ignore # noqa: E501
 
         return cast(bytes, payload)
 
