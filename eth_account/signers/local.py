@@ -77,7 +77,8 @@ class LocalAccount(BaseAccount):
         return self.key
 
     @property
-    def address(self) -> ChecksumAddress:
+    def address(self) ->ChecksumAddress:
+        """TODO: Implement this function"""
         return self._address
 
     @property
