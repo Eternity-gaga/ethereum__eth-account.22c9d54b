@@ -93,7 +93,6 @@ def is_rlp_structured_access_list(val: Any) -> bool:
             return False
         if len(item) != 2:
             return False
-        address, storage_keys = item
         if not is_address(address):
             return False
         for storage_key in storage_keys:
