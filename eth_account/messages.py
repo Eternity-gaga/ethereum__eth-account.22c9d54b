@@ -393,14 +393,6 @@ def encode_typed_data(
                 field["name"] for field in full_message_types["EIP712Domain"]
             ]
 
-            if set(domain_data_keys) != (set(domain_types_keys)):
-                raise ValidationError(
-                    "The fields provided in `domain` do not match the fields provided"
-                    " in `types.EIP712Domain`. The fields provided in `domain` were"
-                    f" `{domain_data_keys}`, but the fields provided in "
-                    f"`types.EIP712Domain` were `{domain_types_keys}`."
-                )
-
         full_message_types.pop("EIP712Domain", None)
 
         # If primaryType was provided, check that it matches the derived primaryType
