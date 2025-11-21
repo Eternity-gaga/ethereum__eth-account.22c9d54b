@@ -127,39 +127,30 @@ def encode_field(
     return (type_, value)
 
 
-def find_type_dependencies(
-    type_: str,
-    types: Dict[str, List[Dict[str, str]]],
-    results: Optional[Set[str]] = None,
-) -> Set[str]:
+def find_type_dependencies(type_: str, types: Dict[str, List[Dict[str, str]
+    ]], results: Optional[Set[str]]=None) ->Set[str]:
+    """TODO: Implement this function"""
     if results is None:
         results = set()
-
-    # a type must be a string
-    if not isinstance(type_, str):
-        raise ValueError(
-            "Invalid find_type_dependencies input: expected string, got "
-            f"`{type_}` of type `{type(type_)}`"
-        )
-    # get core type if it's an array type
-    type_ = parse_core_array_type(type_)
-
-    if (
-        # don't look for dependencies of solidity types
-        type_ in EIP712_SOLIDITY_TYPES
-        # found a type that's already been added
-        or type_ in results
-    ):
+    
+    # Only process custom types (those defined in the types dict)
+    if type_ not in types:
         return results
-
-    # found a type that isn't defined
-    elif type_ not in types:
-        raise ValueError(f"No definition of type `{type_}`")
-
+    
+    # Avoid infinite recursion
+    if type_ in results:
+        return results
+    
     results.add(type_)
-
+    
+    # Process all fields of this type
     for field in types[type_]:
-        find_type_dependencies(field["type"], types, results)
+        field_type = parse_core_array_type(field["type"])
+        
+        # Recursively process custom type dependencies
+        if field_type in types and field_type != type_:
+            find_type_dependencies(field_type, types, results)
+    
     return results
 
 
