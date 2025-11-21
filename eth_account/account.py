@@ -644,24 +644,28 @@ class Account(AccountLocalActions):
         return cast(SignedMessage, self._sign_hash(message_hash, private_key))
 
     @combomethod
-    def _sign_hash(
-        self,
-        message_hash: Hash32,
-        private_key: PrivateKeyType,
-    ) -> SignedMessage:
-        msg_hash_bytes = HexBytes(message_hash)
-        if len(msg_hash_bytes) != 32:
+    def _sign_hash(self, message_hash: Hash32, private_key: PrivateKeyType
+        ) ->SignedMessage:
+        """Sign the provided hash with the private key.
+
+        :param message_hash: The 32-byte message hash to be signed
+        :param private_key: The key to sign the message with
+        :returns: A signed message containing the signature components
+        """
+        hash_bytes = HexBytes(message_hash)
+        if len(hash_bytes) != 32:
             raise ValueError("The message hash must be exactly 32-bytes")
 
         key = self._parse_private_key(private_key)
+        signature = sign_message_hash(key, hash_bytes)
+        (v, r, s, eth_signature_bytes) = signature.vrs
 
-        (v, r, s, eth_signature_bytes) = sign_message_hash(key, msg_hash_bytes)
         return SignedMessage(
-            message_hash=msg_hash_bytes,
+            message_hash=hash_bytes,
             r=r,
             s=s,
             v=v,
-            signature=HexBytes(eth_signature_bytes),
+            signature=eth_signature_bytes,
         )
 
     @combomethod
