@@ -211,7 +211,7 @@ class Mnemonic:
         # Add enough bits from the checksum to make it modulo 11 (2**11 = 2048)
         bits.extend(checksum[: entropy_size // 4])
         indices = tuple(
-            ba2int(bits[i * 11 : (i + 1) * 11]) for i in range(len(bits) // 11)
+            ba2int(bits[i * 11 : (1 + i) * 11]) for i in range(len(bits) // 11)
         )
         words = tuple(self.wordlist[idx] for idx in indices)
 
