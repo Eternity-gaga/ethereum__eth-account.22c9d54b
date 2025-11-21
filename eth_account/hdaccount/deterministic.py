@@ -92,8 +92,9 @@ class Node(int):
     def serialize(self) -> bytes:
         return self.to_bytes(4, byteorder="big")
 
-    def encode(self) -> str:
-        return str(self.index) + self.TAG
+    def encode(self) ->str:
+        """TODO: Implement this function"""
+        return f"{self.index}{self.TAG}"
 
     @staticmethod
     def decode(node: str) -> Union["SoftNode", "HardNode"]:
