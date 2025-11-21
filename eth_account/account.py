@@ -501,29 +501,41 @@ class Account(AccountLocalActions):
         return cast(ChecksumAddress, self._recover_hash(message_hash, vrs, signature))
 
     @combomethod
-    def _recover_hash(
-        self,
-        message_hash: Hash32,
-        vrs: Optional[Tuple[VRS, VRS, VRS]] = None,
-        signature: Optional[bytes] = None,
-    ) -> ChecksumAddress:
-        hash_bytes = HexBytes(message_hash)
-        if len(hash_bytes) != 32:
-            raise ValueError("The message hash must be exactly 32-bytes")
-        if vrs is not None:
-            v, r, s = map(hexstr_if_str(to_int), vrs)
-            v_standard = to_standard_v(v)
-            signature_obj = self._keys.Signature(vrs=(v_standard, r, s))
-        elif signature is not None:
+    def _recover_hash(self, message_hash: Hash32, vrs: Optional[Tuple[VRS, VRS,
+        VRS]]=None, signature: Optional[bytes]=None) ->ChecksumAddress:
+        """Recover the address associated with the public key from the signature."""
+        if vrs is not None and signature is not None:
+            raise ValueError("You must specify exactly one of: vrs or signature")
+        if vrs is None and signature is None:
+            raise ValueError("You must specify exactly one of: vrs or signature")
+
+        if signature is not None:
             signature_bytes = HexBytes(signature)
-            signature_bytes_standard = to_standard_signature_bytes(signature_bytes)
-            signature_obj = self._keys.Signature(
-                signature_bytes=signature_bytes_standard
+            if len(signature_bytes) != 65:
+                raise ValueError("Signature must be 65 bytes long")
+            vrs = to_standard_v(signature_bytes[-1]), signature_bytes[0:32], signature_bytes[32:64]
+
+        if vrs is None:
+            raise ValueError("Could not determine vrs from provided arguments")
+
+        v, r, s = vrs
+
+        standard_v = to_standard_v(v)
+        r_bytes = HexBytes(r)
+        s_bytes = HexBytes(s)
+
+        signature_bytes = to_standard_signature_bytes(r_bytes, s_bytes, standard_v)
+        message_hash_bytes = HexBytes(message_hash)
+
+        try:
+            public_key = self._keys.PublicKey.recover_from_msg_hash(
+                message_hash_bytes,
+                signature_bytes,
             )
-        else:
-            raise TypeError("You must supply the vrs tuple or the signature bytes")
-        pubkey = signature_obj.recover_public_key_from_msg_hash(hash_bytes)
-        return pubkey.to_checksum_address()
+        except ValidationError as exc:
+            raise ValueError(str(exc)) from exc
+
+        return public_key.to_checksum_address()
 
     @combomethod
     def recover_transaction(
