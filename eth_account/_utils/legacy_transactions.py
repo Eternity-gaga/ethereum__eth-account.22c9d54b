@@ -76,10 +76,6 @@ def serializable_unsigned_transaction_from_dict(
         # We delegate to TypedTransaction, which will carry out validation & formatting.
         return TypedTransaction.from_dict(transaction_dict, blobs=blobs)
 
-    if blobs is not None:
-        # sanity check, blobs should never get past typed transactions check above
-        raise TypeError("Blob data is not supported for legacy transactions.")
-
     assert_valid_fields(transaction_dict)
     filled_transaction = pipe(
         transaction_dict,
@@ -88,10 +84,6 @@ def serializable_unsigned_transaction_from_dict(
         chain_id_to_v,
         apply_formatters_to_dict(LEGACY_TRANSACTION_FORMATTERS),
     )
-    if "v" in filled_transaction:
-        serializer = Transaction
-    else:
-        serializer = UnsignedTransaction
     return serializer.from_dict(filled_transaction)
 
 
@@ -170,13 +162,21 @@ def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
         raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
 
 
-def chain_id_to_v(transaction_dict: TransactionDictType) -> Dict[str, Any]:
-    # See EIP 155
-    chain_id = transaction_dict.pop("chainId")
-    if chain_id is None:
+def chain_id_to_v(transaction_dict: TransactionDictType) ->Dict[str, Any]:
+    """Convert chain ID to v value for EIP-155 compliant transactions.
+    
+    If chainId is present in the transaction dictionary, calculates the appropriate
+    v value for EIP-155 replay protection. If chainId is None or not present,
+    returns the dictionary unchanged.
+    """
+    if 'chainId' not in transaction_dict or transaction_dict['chainId'] is None:
         return transaction_dict
-    else:
-        return dict(transaction_dict, v=chain_id, r=0, s=0)
+    
+    chain_id = transaction_dict['chainId']
+    # EIP-155 specifies v = CHAIN_ID * 2 + 35 or 36
+    # We'll use 35 as the base (even y-parity)
+    v = 2 * chain_id + 35
+    return {**transaction_dict, 'v': v}
 
 
 # type ignored because curry doesn't preserve typing

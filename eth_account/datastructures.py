@@ -69,7 +69,8 @@ class SignedMessage(
     def __getitem__(self, index: str) -> Any:
         ...
 
-    def __getitem__(self, index: Union[SupportsIndex, slice, str]) -> Any:
+    def __getitem__(self, index: Union[SupportsIndex, slice, str]) ->Any:
+        """TODO: Implement this function"""
         if isinstance(index, (int, slice)):
             return super().__getitem__(index)
         elif isinstance(index, str):
