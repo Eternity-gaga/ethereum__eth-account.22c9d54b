@@ -275,20 +275,16 @@ class Mnemonic:
         return " ".join(map(self.expand_word, mnemonic.split(" ")))
 
     @classmethod
-    def to_seed(cls, checked_mnemonic: str, passphrase: str = "") -> bytes:
+    def to_seed(cls, checked_mnemonic: str, passphrase: str='') ->bytes:
         """
         :param str checked_mnemonic: Must be a correct, fully-expanded BIP39 seed phrase
         :param str passphrase: Encryption passphrase used to secure the mnemonic
         :returns bytes: 64 bytes of raw seed material from PRNG
         """
         mnemonic = normalize_string(checked_mnemonic)
-        # NOTE: This domain separater ("mnemonic") is added per BIP39 spec
-        # to the passphrase
-        # https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki#from-mnemonic-to-seed  # blocklint: URL pragma  # noqa: E501
-        salt = "mnemonic" + normalize_string(passphrase)
-        # From BIP39:
-        #   To create a binary seed from the mnemonic, we use the PBKDF2 function with a
-        # mnemonic sentence (in UTF-8 NFKD) used as the password and the string
-        # "mnemonic" and passphrase (again in UTF-8 NFKD) used as the salt.
-        stretched = pbkdf2_hmac_sha512(mnemonic, salt)
-        return stretched[:64]
+        passphrase = normalize_string(passphrase)
+        salt = "mnemonic" + passphrase
+        return pbkdf2_hmac_sha512(password=mnemonic.encode('utf-8'), 
+                                salt=salt.encode('utf-8'), 
+                                iterations=2048, 
+                                dklen=64)
