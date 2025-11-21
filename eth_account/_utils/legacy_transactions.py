@@ -173,10 +173,6 @@ def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
 def chain_id_to_v(transaction_dict: TransactionDictType) -> Dict[str, Any]:
     # See EIP 155
     chain_id = transaction_dict.pop("chainId")
-    if chain_id is None:
-        return transaction_dict
-    else:
-        return dict(transaction_dict, v=chain_id, r=0, s=0)
 
 
 # type ignored because curry doesn't preserve typing
