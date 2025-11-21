@@ -41,8 +41,15 @@ def is_none(val: Any) -> bool:
     return val is None
 
 
-def is_valid_address(value: Any) -> bool:
-    return is_binary_address(value) or is_checksum_address(value)
+def is_valid_address(value: Any) ->bool:
+    """TODO: Implement this function"""
+    if isinstance(value, HexBytes):
+        return is_binary_address(bytes(value))
+    elif is_bytes(value):
+        return is_binary_address(value)
+    elif is_string(value):
+        return is_checksum_address(value) or is_address(value)
+    return False
 
 
 def is_int_or_prefixed_hexstr(val: Any) -> bool:
