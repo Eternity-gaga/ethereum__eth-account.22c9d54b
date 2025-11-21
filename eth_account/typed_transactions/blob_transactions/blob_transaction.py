@@ -152,39 +152,6 @@ class BlobTransaction(_TypedTransactionImplementation):
                 )
 
     @classmethod
-    def assert_valid_fields(
-        cls,
-        dictionary: Dict[str, Any],
-        has_blobs: bool = False,
-    ) -> None:
-        transaction_valid_values = merge(
-            LEGACY_TRANSACTION_VALID_VALUES,
-            {
-                "type": is_int_or_prefixed_hexstr,
-                "maxPriorityFeePerGas": is_int_or_prefixed_hexstr,
-                "maxFeePerGas": is_int_or_prefixed_hexstr,
-                "accessList": is_rpc_structured_access_list,
-                "maxFeePerBlobGas": is_int_or_prefixed_hexstr,
-            },
-        )
-        if not has_blobs:
-            transaction_valid_values[
-                "blobVersionedHashes"
-            ] = is_sequence_of_bytes_or_hexstr(item_bytes_size=32, can_be_empty=False)
-
-        if "v" in dictionary and dictionary["v"] == 0:
-            dictionary["v"] = "0x0"
-        valid_fields = apply_formatters_to_dict(
-            transaction_valid_values,
-            dictionary,
-        )  # type: Dict[str, Any]
-        if not all(valid_fields.values()):
-            invalid = {
-                key: dictionary[key] for key, valid in valid_fields.items() if not valid
-            }
-            raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
-
-    @classmethod
     def from_dict(
         cls,
         dictionary: Dict[str, Any],
@@ -267,67 +234,6 @@ class BlobTransaction(_TypedTransactionImplementation):
         blobs = dictionary.get("blobs")
         return cls.from_dict(rpc_structured_dict, blobs=blobs)
 
-    def as_dict(self) -> Dict[str, Any]:
-        """Returns this transaction as a dictionary."""
-        dictionary = self.dictionary.copy()
-        dictionary["type"] = self.__class__.transaction_type
-
-        if self.blob_data is not None:
-            if "blobVersionedHashes" in dictionary:
-                # we validate our versioned hashes calculation internally so this is a
-                # safer way to ensure we're returning correct data.
-                self._validate_versioned_hashes_against_blob_data(
-                    dictionary["blobVersionedHashes"], self.blob_data
-                )
-            else:
-                # If versioned hashes are not provided, we compute them.
-                dictionary["blobVersionedHashes"] = [
-                    versioned_hash.data
-                    for versioned_hash in self.blob_data.versioned_hashes
-                ]
-
-        return dictionary
-
-    def hash(self) -> bytes:
-        """
-        Keccak256 hash of the BlobTransaction to prepare it for signing.
-        As per the EIP-4844 specifications, the signature is a secp256k1 signature over
-        ``keccak256(0x03 || rlp([chainId, nonce, maxPriorityFeePerGas,
-        maxFeePerGas, gasLimit, to, value, data, accessList, maxFeePerBlobGas,
-        blobVersionedHashes]))``.
-        """
-        # Remove signature fields.
-        transaction_without_signature_fields = dissoc(self.dictionary, "v", "r", "s")
-        # RPC-structured transaction to rlp-structured transaction
-        rlp_structured_txn_without_sig_fields = transaction_rpc_to_rlp_structure(
-            transaction_without_signature_fields
-        )
-
-        if self.blob_data is not None:
-            if rlp_structured_txn_without_sig_fields.get("blobVersionedHashes") is None:
-                # If the versioned hashes are not provided, we compute them.
-                rlp_structured_txn_without_sig_fields["blobVersionedHashes"] = [
-                    versioned_hash.data
-                    for versioned_hash in self.blob_data.versioned_hashes
-                ]
-            else:
-                # Validate that the versioned hashes match the computed versioned
-                # hashes.
-                self._validate_versioned_hashes_against_blob_data(
-                    rlp_structured_txn_without_sig_fields["blobVersionedHashes"],
-                    self.blob_data,
-                )
-
-        rlp_serializer = self.__class__._unsigned_transaction_serializer
-        hash_ = pipe(
-            rlp_serializer.from_dict(rlp_structured_txn_without_sig_fields),  # type: ignore  # noqa: E501
-            lambda val: rlp.encode(val),  # rlp([...])
-            lambda val: bytes([self.__class__.transaction_type])
-            + val,  # (0x03 || rlp([...]))
-            keccak,  # keccak256(0x03 || rlp([...]))
-        )
-        return cast(bytes, hash_)
-
     def payload(self) -> bytes:
         """
         Returns this transaction's payload as bytes.
@@ -370,11 +276,26 @@ class BlobTransaction(_TypedTransactionImplementation):
 
         return cast(bytes, payload)
 
-    def vrs(self) -> Tuple[int, int, int]:
-        """Returns (v, r, s) if they exist."""
-        if not all(k in self.dictionary for k in "vrs"):
-            raise ValueError("attempting to encode an unsigned transaction")
-        return (self.dictionary["v"], self.dictionary["r"], self.dictionary["s"])
+    def as_dict(self) -> Dict[str, Any]:
+        """Returns this transaction as a dictionary."""
+        dictionary = self.dictionary.copy()
+        dictionary["type"] = self.__class__.transaction_type
+
+        if self.blob_data is not None:
+            if "blobVersionedHashes" in dictionary:
+                # we validate our versioned hashes calculation internally so this is a
+                # safer way to ensure we're returning correct data.
+                self._validate_versioned_hashes_against_blob_data(
+                    dictionary["blobVersionedHashes"], self.blob_data
+                )
+            else:
+                # If versioned hashes are not provided, we compute them.
+                dictionary["blobVersionedHashes"] = [
+                    versioned_hash.data
+                    for versioned_hash in self.blob_data.versioned_hashes
+                ]
+
+        return dictionary
 
     @staticmethod
     def _validate_versioned_hashes_against_blob_data(
@@ -389,3 +310,82 @@ class BlobTransaction(_TypedTransactionImplementation):
                 "`blobVersionedHashes` value defined in transaction does not match "
                 f"versioned hashes computed from blobs.\n    diff: {diff}"
             )
+
+    @classmethod
+    def assert_valid_fields(
+        cls,
+        dictionary: Dict[str, Any],
+        has_blobs: bool = False,
+    ) -> None:
+        transaction_valid_values = merge(
+            LEGACY_TRANSACTION_VALID_VALUES,
+            {
+                "type": is_int_or_prefixed_hexstr,
+                "maxPriorityFeePerGas": is_int_or_prefixed_hexstr,
+                "maxFeePerGas": is_int_or_prefixed_hexstr,
+                "accessList": is_rpc_structured_access_list,
+                "maxFeePerBlobGas": is_int_or_prefixed_hexstr,
+            },
+        )
+        if not has_blobs:
+            transaction_valid_values[
+                "blobVersionedHashes"
+            ] = is_sequence_of_bytes_or_hexstr(item_bytes_size=32, can_be_empty=False)
+
+        if "v" in dictionary and dictionary["v"] == 0:
+            dictionary["v"] = "0x0"
+        valid_fields = apply_formatters_to_dict(
+            transaction_valid_values,
+            dictionary,
+        )  # type: Dict[str, Any]
+        if not all(valid_fields.values()):
+            invalid = {
+                key: dictionary[key] for key, valid in valid_fields.items() if not valid
+            }
+            raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
+
+    def vrs(self) -> Tuple[int, int, int]:
+        """Returns (v, r, s) if they exist."""
+        if not all(k in self.dictionary for k in "vrs"):
+            raise ValueError("attempting to encode an unsigned transaction")
+        return (self.dictionary["v"], self.dictionary["r"], self.dictionary["s"])
+
+    def hash(self) -> bytes:
+        """
+        Keccak256 hash of the BlobTransaction to prepare it for signing.
+        As per the EIP-4844 specifications, the signature is a secp256k1 signature over
+        ``keccak256(0x03 || rlp([chainId, nonce, maxPriorityFeePerGas,
+        maxFeePerGas, gasLimit, to, value, data, accessList, maxFeePerBlobGas,
+        blobVersionedHashes]))``.
+        """
+        # Remove signature fields.
+        transaction_without_signature_fields = dissoc(self.dictionary, "v", "r", "s")
+        # RPC-structured transaction to rlp-structured transaction
+        rlp_structured_txn_without_sig_fields = transaction_rpc_to_rlp_structure(
+            transaction_without_signature_fields
+        )
+
+        if self.blob_data is not None:
+            if rlp_structured_txn_without_sig_fields.get("blobVersionedHashes") is None:
+                # If the versioned hashes are not provided, we compute them.
+                rlp_structured_txn_without_sig_fields["blobVersionedHashes"] = [
+                    versioned_hash.data
+                    for versioned_hash in self.blob_data.versioned_hashes
+                ]
+            else:
+                # Validate that the versioned hashes match the computed versioned
+                # hashes.
+                self._validate_versioned_hashes_against_blob_data(
+                    rlp_structured_txn_without_sig_fields["blobVersionedHashes"],
+                    self.blob_data,
+                )
+
+        rlp_serializer = self.__class__._unsigned_transaction_serializer
+        hash_ = pipe(
+            rlp_serializer.from_dict(rlp_structured_txn_without_sig_fields),  # type: ignore  # noqa: E501
+            lambda val: rlp.encode(val),  # rlp([...])
+            lambda val: bytes([self.__class__.transaction_type])
+            + val,  # (0x03 || rlp([...]))
+            keccak,  # keccak256(0x03 || rlp([...]))
+        )
+        return cast(bytes, hash_)
