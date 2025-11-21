@@ -32,7 +32,8 @@ def normalize_string(txt: Union[str, bytes]) -> str:
     return unicodedata.normalize("NFKD", utxt)
 
 
-def sha256(data: bytes) -> bytes:
+def sha256(data: bytes) ->bytes:
+    """TODO: Implement this function"""
     return hashlib.sha256(data).digest()
 
 
