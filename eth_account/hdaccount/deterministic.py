@@ -79,7 +79,7 @@ class Node(int):
         if 0 > index or index > 2**31:
             raise ValidationError(f"{cls} cannot be initialized with value {index}")
 
-        obj = int.__new__(cls, index + cls.OFFSET)
+        obj = int.__new__(cls, cls.OFFSET + index)
         obj.index = index
         return obj
 
