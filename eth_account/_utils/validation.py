@@ -84,17 +84,17 @@ def is_rpc_structured_access_list(val: Any) -> bool:
     return True
 
 
-def is_rlp_structured_access_list(val: Any) -> bool:
+def is_rlp_structured_access_list(val: Any) ->bool:
     """Returns true if 'val' is a valid rlp-structured access list."""
     if not is_list_like(val):
         return False
     for item in val:
-        if not is_list_like(item):
-            return False
-        if len(item) != 2:
+        if not is_list_like(item) or len(item) != 2:
             return False
         address, storage_keys = item
-        if not is_address(address):
+        if not is_valid_address(address):
+            return False
+        if not is_list_like(storage_keys):
             return False
         for storage_key in storage_keys:
             if not is_int_or_prefixed_hexstr(storage_key):
