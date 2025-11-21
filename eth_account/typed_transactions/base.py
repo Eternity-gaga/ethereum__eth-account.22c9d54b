@@ -161,76 +161,59 @@ class BlobPooledTransactionData(BaseModel):
     EIP-4844. This class takes blobs as bytes and computes the corresponding
     commitments, proofs, and versioned hashes.
     """
-
     _versioned_hash_version_kzg: bytes = VERSIONED_HASH_VERSION_KZG
     _versioned_hashes: Optional[List[BlobVersionedHash]] = None
     _commitments: Optional[List[BlobKZGCommitment]] = None
     _proofs: Optional[List[BlobProof]] = None
-
     blobs: List[Blob]
 
-    def _kzg_to_versioned_hash(self, kzg_commitment: BlobKZGCommitment) -> bytes:
-        return (
-            self._versioned_hash_version_kzg
-            + hashlib.sha256(kzg_commitment.data).digest()[1:]
-        )
+    def _kzg_to_versioned_hash(self, kzg_commitment: BlobKZGCommitment
+        ) -> bytes:
+        """
+        Converts a KZG commitment to a versioned hash by hashing it with SHA256
+        and prepending the KZG version byte.
+        """
+        sha256_hash = hashlib.sha256(kzg_commitment.as_bytes()).digest()
+        return self._versioned_hash_version_kzg + sha256_hash[1:]
 
-    @field_validator("blobs")
+    @field_validator('blobs')
     def validate_blobs(cls, v: List[Blob]) -> List[Blob]:
-        if len(v) == 0:
-            raise ValidationError("Blob transactions must contain at least 1 blob.")
-        elif len(v) > 6:
-            raise ValidationError("Blob transactions cannot contain more than 6 blobs.")
+        """Validates that the blobs list is not empty."""
+        if not v:
+            raise ValidationError("At least one blob must be provided")
         return v
 
-    # type ignored bc mypy does not support decorated properties
-    # https://github.com/python/mypy/issues/1362
-    @computed_field  # type: ignore
+    @computed_field
     @property
     def versioned_hashes(self) -> List[BlobVersionedHash]:
+        """Returns the versioned hashes for all blobs."""
         if self._versioned_hashes is None:
             self._versioned_hashes = [
-                BlobVersionedHash(
-                    data=HexBytes(self._kzg_to_versioned_hash(commitment))
-                )
+                BlobVersionedHash(data=self._kzg_to_versioned_hash(commitment))
                 for commitment in self.commitments
             ]
         return self._versioned_hashes
 
-    # type ignored bc mypy does not support decorated properties
-    # https://github.com/python/mypy/issues/1362
-    @computed_field  # type: ignore
+    @computed_field
     @property
     def commitments(self) -> List[BlobKZGCommitment]:
+        """Returns the KZG commitments for all blobs."""
         if self._commitments is None:
+            load_trusted_setup(TRUSTED_SETUP)
             self._commitments = [
-                BlobKZGCommitment(
-                    data=HexBytes(
-                        blob_to_kzg_commitment(
-                            blob.data, load_trusted_setup(TRUSTED_SETUP, 0)
-                        )
-                    )
-                )
+                BlobKZGCommitment(data=blob_to_kzg_commitment(blob.as_bytes()))
                 for blob in self.blobs
             ]
         return self._commitments
 
-    # type ignored bc mypy does not support decorated properties
-    # https://github.com/python/mypy/issues/1362
-    @computed_field  # type: ignore
+    @computed_field
     @property
     def proofs(self) -> List[BlobProof]:
+        """Returns the KZG proofs for all blobs."""
         if self._proofs is None:
+            load_trusted_setup(TRUSTED_SETUP)
             self._proofs = [
-                BlobProof(
-                    data=HexBytes(
-                        compute_blob_kzg_proof(
-                            blob.data,
-                            commitment.data,
-                            load_trusted_setup(TRUSTED_SETUP, 0),
-                        )
-                    )
-                )
+                BlobProof(data=compute_blob_kzg_proof(blob.as_bytes(), commitment.as_bytes()))
                 for blob, commitment in zip(self.blobs, self.commitments)
             ]
         return self._proofs
