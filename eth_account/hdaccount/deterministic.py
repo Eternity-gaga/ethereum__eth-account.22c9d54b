@@ -95,26 +95,6 @@ class Node(int):
     def encode(self) -> str:
         return str(self.index) + self.TAG
 
-    @staticmethod
-    def decode(node: str) -> Union["SoftNode", "HardNode"]:
-        if len(node) < 1:
-            raise ValidationError("Cannot use empty string")
-
-        node_class: Union[Type["SoftNode"], Type["HardNode"]]
-        if node[-1] in HARD_NODE_SUFFIXES:
-            node_class = HardNode
-            node_index = node[:-1]
-        else:
-            node_class = SoftNode
-            node_index = node
-
-        try:
-            node_value = int(node_index)
-        except ValueError as err:
-            raise ValidationError(f"'{node_index}' is not a valid node index.") from err
-
-        return node_class(node_value)
-
 
 class SoftNode(Node):
     """
@@ -168,11 +148,10 @@ def derive_child_key(
         child = hmac_sha512(parent_chain_code, b"\x00" + parent_key + node.serialize())
 
     elif isinstance(node, SoftNode):
+        raise ValidationError(f"Cannot process: {node}")
+    else:
         assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
         child = hmac_sha512(parent_chain_code, ec_point(parent_key) + node.serialize())
-
-    else:
-        raise ValidationError(f"Cannot process: {node}")
 
     assert len(child) == 64
 
