@@ -185,53 +185,15 @@ class BlobTransaction(_TypedTransactionImplementation):
             raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
 
     @classmethod
-    def from_dict(
-        cls,
-        dictionary: Dict[str, Any],
-        blobs: Optional[Blobs] = None,
-    ) -> "BlobTransaction":
+    def from_dict(cls, dictionary: Dict[str, Any], blobs: Optional[Blobs]=None
+        ) ->'BlobTransaction':
         """
         Builds a BlobTransaction from a dictionary.
         Verifies that the dictionary is well-formed.
         """
-        has_blobs = blobs is not None
-
-        if "tx_payload_body" in dictionary:
-            dictionary = dict(
-                zip(
-                    (
-                        entry[0]
-                        for entry in cls.unsigned_transaction_fields
-                        + cls.signature_fields
-                    ),
-                    dictionary["tx_payload_body"],
-                )
-            )
-            dictionary["type"] = cls.transaction_type
-        else:
-            dictionary = set_transaction_type_if_needed(dictionary)
-
-        # Validate fields.
-        cls.assert_valid_fields(dictionary, has_blobs=has_blobs)
-        sanitized_dictionary = pipe(
-            dictionary,
-            dict,
-            partial(merge, cls.transaction_field_defaults),
-            apply_formatters_to_dict(TYPED_TRANSACTION_FORMATTERS),
-        )
-
-        # We have verified the type, we can safely remove it from the dictionary,
-        # given that it is not to be included within the RLP payload.
-        transaction_type = sanitized_dictionary.pop("type")
-        if transaction_type != cls.transaction_type:
-            raise ValueError(
-                f"expected transaction type {cls.transaction_type}, "
-                f"got {transaction_type}"
-            )
-        return cls(
-            dictionary=sanitized_dictionary,
-            blobs=blobs,
-        )
+        dictionary = set_transaction_type_if_needed(dictionary, cls.transaction_type)
+        cls.assert_valid_fields(dictionary, has_blobs=(blobs is not None))
+        return cls(dictionary, blobs)
 
     @classmethod
     def from_bytes(cls, encoded_transaction: HexBytes) -> "BlobTransaction":
