@@ -129,9 +129,8 @@ class HardNode(Node):
     """
     Hard node, where value = index + BIP32_HARDENED_CONSTANT .
     """
-
-    TAG = "H"  # "H" (or "'") means hard node (but use "H" for clarity)
-    OFFSET = 0x80000000  # 2**31, BIP32 "Hardening constant"
+    TAG = 'H'
+    OFFSET = 2147483648
 
 
 def derive_child_key(
