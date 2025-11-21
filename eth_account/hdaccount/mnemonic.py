@@ -204,8 +204,6 @@ class Mnemonic:
 
         bits = bitarray()
         bits.frombytes(entropy)
-
-        checksum = bitarray()
         checksum.frombytes(sha256(entropy))
 
         # Add enough bits from the checksum to make it modulo 11 (2**11 = 2048)
@@ -213,7 +211,6 @@ class Mnemonic:
         indices = tuple(
             ba2int(bits[i * 11 : (i + 1) * 11]) for i in range(len(bits) // 11)
         )
-        words = tuple(self.wordlist[idx] for idx in indices)
 
         if self.language == "japanese":  # Japanese must be joined by ideographic space.
             phrase = "\u3000".join(words)
