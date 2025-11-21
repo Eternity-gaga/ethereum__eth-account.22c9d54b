@@ -94,7 +94,8 @@ def _access_list_rpc_to_rlp_structure(
 
 
 # rlp to JSON-RPC transaction structure
-def transaction_rlp_to_rpc_structure(dictionary: Dict[str, Any]) -> Dict[str, Any]:
+def transaction_rlp_to_rpc_structure(dictionary: Dict[str, Any]) ->Dict[str,
+    Any]:
     """
     Convert an rlp-structured transaction to a JSON-RPC-structured transaction.
     """
@@ -103,7 +104,6 @@ def transaction_rlp_to_rpc_structure(dictionary: Dict[str, Any]) -> Dict[str, An
         dictionary = dissoc(dictionary, "accessList")
         rpc_structured_access_list = _access_list_rlp_to_rpc_structure(access_list)
         dictionary = assoc(dictionary, "accessList", rpc_structured_access_list)
-
     return dictionary
 
 
