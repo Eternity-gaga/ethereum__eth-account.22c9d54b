@@ -73,8 +73,9 @@ class LocalAccount(BaseAccount):
 
         self._key_obj: PrivateKey = key
 
-    def __bytes__(self) -> bytes:
-        return self.key
+    def __bytes__(self) ->bytes:
+        """TODO: Implement this function"""
+        return self._private_key
 
     @property
     def address(self) -> ChecksumAddress:
