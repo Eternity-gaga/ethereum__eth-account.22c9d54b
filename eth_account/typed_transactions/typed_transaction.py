@@ -104,8 +104,6 @@ class TypedTransaction:
         """Builds a TypedTransaction from a signed encoded transaction."""
         if not isinstance(encoded_transaction, HexBytes):
             raise TypeError(f"expected Hexbytes, got {type(encoded_transaction)}")
-        if not (len(encoded_transaction) > 0 and encoded_transaction[0] <= 0x7F):
-            raise ValueError("unexpected input")
 
         transaction: Union[
             "DynamicFeeTransaction", "AccessListTransaction", "BlobTransaction"
