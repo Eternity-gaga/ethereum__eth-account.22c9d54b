@@ -46,17 +46,10 @@ def sign_transaction_dict(
     transaction_dict: TransactionDictType,
     blobs: Optional[Blobs] = None,
 ) -> Tuple[int, int, int, bytes]:
-    # generate RLP-serializable transaction, with defaults filled
-    unsigned_transaction = serializable_unsigned_transaction_from_dict(
-        transaction_dict, blobs=blobs
-    )
-
-    transaction_hash = unsigned_transaction.hash()
 
     # detect chain
     if isinstance(unsigned_transaction, UnsignedTransaction):
         chain_id = None
-        (v, r, s) = sign_transaction_hash(eth_key, transaction_hash, chain_id)
     elif isinstance(unsigned_transaction, Transaction):
         chain_id = unsigned_transaction.v
         (v, r, s) = sign_transaction_hash(eth_key, transaction_hash, chain_id)
