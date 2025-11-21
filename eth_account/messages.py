@@ -417,12 +417,9 @@ def encode_typed_data(
 
         parsed_domain_data = full_message_domain
         parsed_message_types = full_message_types
-        parsed_message_data = full_message["message"]
 
     else:
         parsed_domain_data = domain_data
-        parsed_message_types = message_types
-        parsed_message_data = message_data
 
     return SignableMessage(
         HexBytes(b"\x01"),
