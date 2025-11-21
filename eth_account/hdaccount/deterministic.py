@@ -76,8 +76,6 @@ class Node(int):
     index: int
 
     def __new__(cls, index: int) -> "Node":
-        if 0 > index or index > 2**31:
-            raise ValidationError(f"{cls} cannot be initialized with value {index}")
 
         obj = int.__new__(cls, index + cls.OFFSET)
         obj.index = index
@@ -89,8 +87,9 @@ class Node(int):
     def __add__(self, other: int) -> "Node":
         return self.__class__(self.index + other)
 
-    def serialize(self) -> bytes:
-        return self.to_bytes(4, byteorder="big")
+    def serialize(self) ->bytes:
+        """Serialize the node index as a 4-byte sequence in big-endian format."""
+        return self.index.to_bytes(4, byteorder='big')
 
     def encode(self) -> str:
         return str(self.index) + self.TAG
@@ -129,9 +128,8 @@ class HardNode(Node):
     """
     Hard node, where value = index + BIP32_HARDENED_CONSTANT .
     """
-
-    TAG = "H"  # "H" (or "'") means hard node (but use "H" for clarity)
-    OFFSET = 0x80000000  # 2**31, BIP32 "Hardening constant"
+    TAG = 'H'
+    OFFSET = 2147483648
 
 
 def derive_child_key(
