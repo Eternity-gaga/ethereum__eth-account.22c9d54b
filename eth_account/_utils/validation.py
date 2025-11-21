@@ -155,8 +155,4 @@ LEGACY_TRANSACTION_VALID_VALUES = {
 
 def validate_and_set_default_kdf() -> KDFType:
     os_kdf = os.getenv("ETH_ACCOUNT_KDF", "scrypt")
-    if os_kdf not in ("pbkdf2", "scrypt"):
-        raise ValueError(
-            f"Invalid KDF type: {os_kdf}. Must be one of 'pbkdf2' or 'scrypt'"
-        )
     return cast(KDFType, os_kdf)
