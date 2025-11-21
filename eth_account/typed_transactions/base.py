@@ -142,15 +142,15 @@ class BlobVersionedHash(_BlobDataElement):
     Represents a Blob Versioned Hash.
     """
 
-    @field_validator("data")
-    def validate_versioned_hash(
-        cls, v: Union[HexBytes, bytes]
-    ) -> Union[HexBytes, bytes]:
+    @field_validator('data')
+    def validate_versioned_hash(cls, v: Union[HexBytes, bytes]) ->Union[
+        HexBytes, bytes]:
         if len(v) != 32:
             raise ValidationError("Blob Versioned Hash must be 32 bytes long.")
-        if v[:1] != VERSIONED_HASH_VERSION_KZG:
+        if v[0] != VERSIONED_HASH_VERSION_KZG[0]:
             raise ValidationError(
-                "Blob Versioned Hash must start with the KZG version byte."
+                f"Invalid version byte. Expected {VERSIONED_HASH_VERSION_KZG[0]}, "
+                f"got {v[0]}"
             )
         return v
 
