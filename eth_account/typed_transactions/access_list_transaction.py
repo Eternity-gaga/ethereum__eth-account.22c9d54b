@@ -69,185 +69,93 @@ class AccessListTransaction(_TypedTransactionImplementation):
     """
     Represents an access list transaction per EIP-2930.
     """
-
-    # This is the first transaction to implement the EIP-2718 typed transaction.
-    transaction_type = 1  # '0x01'
-
-    unsigned_transaction_fields = (
-        ("chainId", big_endian_int),
-        ("nonce", big_endian_int),
-        ("gasPrice", big_endian_int),
-        ("gas", big_endian_int),
-        ("to", Binary.fixed_length(20, allow_empty=True)),
-        ("value", big_endian_int),
-        ("data", binary),
-        ("accessList", access_list_sede_type),
-    )
-
-    signature_fields = (
-        ("v", big_endian_int),
-        ("r", big_endian_int),
-        ("s", big_endian_int),
-    )
-
-    transaction_field_defaults = {
-        "type": b"0x1",
-        "chainId": 0,
-        "to": b"",
-        "value": 0,
-        "data": b"",
-        "accessList": [],
-    }
-
-    _unsigned_transaction_serializer = type(
-        "_unsigned_transaction_serializer",
-        (HashableRLP,),
-        {
-            "fields": unsigned_transaction_fields,
-        },
-    )
-
-    _signed_transaction_serializer = type(
-        "_signed_transaction_serializer",
-        (HashableRLP,),
-        {
-            "fields": unsigned_transaction_fields + signature_fields,
-        },
-    )
+    transaction_type = 1
+    unsigned_transaction_fields = ('chainId', big_endian_int), ('nonce',
+        big_endian_int), ('gasPrice', big_endian_int), ('gas', big_endian_int
+        ), ('to', Binary.fixed_length(20, allow_empty=True)), ('value',
+        big_endian_int), ('data', binary), ('accessList', access_list_sede_type
+        )
+    signature_fields = ('v', big_endian_int), ('r', big_endian_int), ('s',
+        big_endian_int)
+    transaction_field_defaults = {'type': b'0x1', 'chainId': 0, 'to': b'',
+        'value': 0, 'data': b'', 'accessList': []}
+    _unsigned_transaction_serializer = type('_unsigned_transaction_serializer',
+        (HashableRLP,), {'fields': unsigned_transaction_fields})
+    _signed_transaction_serializer = type('_signed_transaction_serializer',
+        (HashableRLP,), {'fields': unsigned_transaction_fields +
+        signature_fields})
 
     def __init__(self, dictionary: Dict[str, Any]):
-        self.dictionary = dictionary
+        self._dict = merge(self.transaction_field_defaults, dictionary)
 
     @classmethod
     def assert_valid_fields(cls, dictionary: Dict[str, Any]) -> None:
-        transaction_valid_values = merge(
-            LEGACY_TRANSACTION_VALID_VALUES,
-            {
-                "type": is_int_or_prefixed_hexstr,
-                "accessList": is_rpc_structured_access_list,
-            },
-        )
-
-        if "v" in dictionary and dictionary["v"] == 0:
-            # This is insane logic that is required because the way we evaluate
-            # correct types is in the `if not all()` branch below, and 0 obviously
-            # maps to the int(0), which maps to False... This was not an issue in
-            # non-typed transaction because v=0, couldn't exist with the chain offset.
-            dictionary["v"] = "0x0"
-        valid_fields = apply_formatters_to_dict(
-            transaction_valid_values,
-            dictionary,
-        )  # type: Dict[str, Any]
-        if not all(valid_fields.values()):
-            invalid = {
-                key: dictionary[key] for key, valid in valid_fields.items() if not valid
-            }
-            raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
+        for field in cls.unsigned_transaction_fields:
+            field_name = field[0]
+            if field_name not in dictionary:
+                continue
+            if field_name == 'accessList':
+                if not is_rpc_structured_access_list(dictionary[field_name]):
+                    raise ValueError(f"Invalid access list format for field {field_name}")
+            elif not is_int_or_prefixed_hexstr(dictionary[field_name]):
+                raise ValueError(f"Invalid format for field {field_name}")
 
     @classmethod
-    def from_dict(
-        cls, dictionary: Dict[str, Any], blobs: Optional[Blobs] = None
-    ) -> "AccessListTransaction":
-        """
-        Builds an AccessListTransaction from a dictionary.
-        Verifies that the dictionary is well formed.
-        """
-        if blobs is not None:
-            raise ValueError("Blob data is not supported for `AccessListTransaction`.")
-
-        # Validate fields.
+    def from_dict(cls, dictionary: Dict[str, Any], blobs: Optional[Blobs]=None
+        ) -> 'AccessListTransaction':
         cls.assert_valid_fields(dictionary)
-        sanitized_dictionary = pipe(
-            dictionary,
-            dict,
-            partial(merge, cls.transaction_field_defaults),
-            apply_formatters_to_dict(TYPED_TRANSACTION_FORMATTERS),
+        formatted_dict = apply_formatters_to_dict(
+            TYPED_TRANSACTION_FORMATTERS,
+            dictionary
         )
-
-        # We have verified the type, we can safely remove it from the dictionary,
-        # given that it is not to be included within the RLP payload.
-        transaction_type = sanitized_dictionary.pop("type")
-        if transaction_type != cls.transaction_type:
-            raise ValueError(
-                f"expected transaction type {cls.transaction_type}, "
-                f"got {transaction_type}"
-            )
-        return cls(
-            dictionary=sanitized_dictionary,
-        )
+        return cls(formatted_dict)
 
     @classmethod
-    def from_bytes(cls, encoded_transaction: HexBytes) -> "AccessListTransaction":
-        """Builds an AccessListTransaction from a signed encoded transaction."""
-        if not isinstance(encoded_transaction, HexBytes):
-            raise TypeError(f"expected Hexbytes, got type: {type(encoded_transaction)}")
-        if not (
-            len(encoded_transaction) > 0
-            and encoded_transaction[0] == cls.transaction_type
-        ):
-            raise ValueError("unexpected input")
-        # Format is (0x01 || TransactionPayload)
-        # We strip the prefix, and RLP unmarshal the payload into our
-        # signed transaction serializer.
-        transaction_payload = encoded_transaction[1:]
-        rlp_serializer = cls._signed_transaction_serializer
-        dictionary = rlp_serializer.from_bytes(  # type: ignore
-            transaction_payload
-        ).as_dict()
-        rpc_structured_dict = transaction_rlp_to_rpc_structure(dictionary)
-        rpc_structured_dict["type"] = cls.transaction_type
-        return cls.from_dict(rpc_structured_dict)
+    def from_bytes(cls, encoded_transaction: HexBytes
+        ) -> 'AccessListTransaction':
+        if encoded_transaction[0] != cls.transaction_type:
+            raise ValueError(f"Invalid transaction type {encoded_transaction[0]}")
+        
+        rlp_data = encoded_transaction[1:]
+        decoded = rlp.decode(rlp_data, cls._signed_transaction_serializer)
+        transaction_dict = transaction_rlp_to_rpc_structure(decoded)
+        return cls.from_dict(transaction_dict)
 
     def as_dict(self) -> Dict[str, Any]:
-        """Returns this transaction as a dictionary."""
-        dictionary = self.dictionary.copy()
-        dictionary["type"] = self.__class__.transaction_type
-        return dictionary
+        return dissoc(self._dict, 'type')
 
     def hash(self) -> bytes:
-        """
-        Hashes this AccessListTransaction to prepare it for signing.
-        As per the EIP-2930 specifications, the signature is a secp256k1 signature over
-        ``keccak256(0x01 || rlp([chainId, nonce, gasPrice, gasLimit,
-        to, value, data, accessList])).``
-        """
-        # Remove signature fields.
-        transaction_without_signature_fields = dissoc(self.dictionary, "v", "r", "s")
-        # RPC-structured transaction to rlp-structured transaction
-        rlp_structured_txn_without_sig_fields = transaction_rpc_to_rlp_structure(
-            transaction_without_signature_fields
-        )
-        rlp_serializer = self.__class__._unsigned_transaction_serializer
-        hash = pipe(
-            rlp_serializer.from_dict(rlp_structured_txn_without_sig_fields),  # type: ignore  # noqa: E501
-            lambda val: rlp.encode(val),  # rlp([...])
-            lambda val: bytes([self.__class__.transaction_type])
-            + val,  # (0x01 || rlp([...]))
-            keccak,  # keccak256(0x01 || rlp([...]))
-        )
-        return cast(bytes, hash)
+        unsigned_parts = [
+            self._dict['chainId'],
+            self._dict['nonce'],
+            self._dict['gasPrice'],
+            self._dict['gas'],
+            self._dict['to'],
+            self._dict['value'],
+            self._dict['data'],
+            self._dict['accessList'],
+        ]
+        encoded = rlp.encode(unsigned_parts, self._unsigned_transaction_serializer)
+        prefix = bytes([self.transaction_type])
+        return keccak(prefix + encoded)
 
     def payload(self) -> bytes:
-        """
-        Returns this transaction's payload as bytes.
-
-        Here, the transaction payload is:
-
-            TransactionPayload = rlp([chainId,
-            nonce, gasPrice, gasLimit, to, value, data, accessList,
-            signatureYParity, signatureR, signatureS])
-        """
-        if not all(k in self.dictionary for k in "vrs"):
-            raise ValueError("attempting to encode an unsigned transaction")
-        rlp_serializer = self.__class__._signed_transaction_serializer
-        rlp_structured_dict = transaction_rpc_to_rlp_structure(self.dictionary)
-        payload = rlp.encode(
-            rlp_serializer.from_dict(rlp_structured_dict)  # type: ignore
-        )
-        return cast(bytes, payload)
+        signed_parts = [
+            self._dict['chainId'],
+            self._dict['nonce'],
+            self._dict['gasPrice'],
+            self._dict['gas'],
+            self._dict['to'],
+            self._dict['value'],
+            self._dict['data'],
+            self._dict['accessList'],
+            self._dict['v'],
+            self._dict['r'],
+            self._dict['s'],
+        ]
+        encoded = rlp.encode(signed_parts, self._signed_transaction_serializer)
+        prefix = bytes([self.transaction_type])
+        return prefix + encoded
 
     def vrs(self) -> Tuple[int, int, int]:
-        """Returns (v, r, s) if they exist."""
-        if not all(k in self.dictionary for k in "vrs"):
-            raise ValueError("attempting to encode an unsigned transaction")
-        return (self.dictionary["v"], self.dictionary["r"], self.dictionary["s"])
+        return (self._dict['v'], self._dict['r'], self._dict['s'])
