@@ -274,17 +274,17 @@ class BlobTransaction(_TypedTransactionImplementation):
 
         if self.blob_data is not None:
             if "blobVersionedHashes" in dictionary:
-                # we validate our versioned hashes calculation internally so this is a
-                # safer way to ensure we're returning correct data.
-                self._validate_versioned_hashes_against_blob_data(
-                    dictionary["blobVersionedHashes"], self.blob_data
-                )
-            else:
                 # If versioned hashes are not provided, we compute them.
                 dictionary["blobVersionedHashes"] = [
                     versioned_hash.data
                     for versioned_hash in self.blob_data.versioned_hashes
                 ]
+            else:
+                # we validate our versioned hashes calculation internally so this is a
+                # safer way to ensure we're returning correct data.
+                self._validate_versioned_hashes_against_blob_data(
+                    dictionary["blobVersionedHashes"], self.blob_data
+                )
 
         return dictionary
 
