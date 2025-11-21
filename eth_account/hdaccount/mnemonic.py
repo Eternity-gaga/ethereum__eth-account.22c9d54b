@@ -183,16 +183,23 @@ class Mnemonic:
         (language,) = matching_languages
         return Language(language)
 
-    def generate(self, num_words: int = 12) -> str:
+    def generate(self, num_words: int=12) ->str:
         """
         Generate a new mnemonic with the specified number of words.
         """
         if num_words not in VALID_WORD_COUNTS:
             raise ValidationError(
-                f"Invalid choice for number of words: {num_words}, should be one of "
-                f"{VALID_WORD_COUNTS}"
+                f"Invalid number of words {num_words}, should be one of {VALID_WORD_COUNTS}"
             )
-        return self.to_mnemonic(os.urandom(4 * num_words // 3))  # 4/3 bytes per word
+    
+        # Calculate entropy size in bytes (each word represents 11 bits, checksum is 1 bit per 3 words)
+        entropy_size = 4 * num_words // 3
+    
+        # Generate random bytes for entropy
+        entropy = secrets.token_bytes(entropy_size)
+    
+        # Convert entropy to mnemonic phrase
+        return self.to_mnemonic(entropy)
 
     def to_mnemonic(self, entropy: bytes) -> str:
         entropy_size = len(entropy)
