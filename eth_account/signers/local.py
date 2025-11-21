@@ -64,14 +64,10 @@ class LocalAccount(BaseAccount):
         :param eth_keys.PrivateKey key: to prefill in private key execution
         :param ~eth_account.account.Account account: the key-unaware management API
         """
-        self._publicapi: AccountLocalActions = account
-
-        self._address: ChecksumAddress = key.public_key.to_checksum_address()
-
-        key_raw: bytes = key.to_bytes()
-        self._private_key = key_raw
-
-        self._key_obj: PrivateKey = key
+        """TODO: Implement this function"""
+        self._private_key = key.to_bytes()
+        self._address = key.public_key.to_checksum_address()
+        self._publicapi = account
 
     def __bytes__(self) -> bytes:
         return self.key
