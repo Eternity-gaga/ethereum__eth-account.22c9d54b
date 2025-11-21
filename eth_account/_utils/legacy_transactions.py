@@ -68,31 +68,30 @@ class UnsignedTransaction(HashableRLP):
     fields = UNSIGNED_TRANSACTION_FIELDS
 
 
-def serializable_unsigned_transaction_from_dict(
-    transaction_dict: TransactionDictType, blobs: Optional[Blobs] = None
-) -> Union[TypedTransaction, Transaction, UnsignedTransaction]:
-    transaction_dict = set_transaction_type_if_needed(transaction_dict)
-    if "type" in transaction_dict:
-        # We delegate to TypedTransaction, which will carry out validation & formatting.
-        return TypedTransaction.from_dict(transaction_dict, blobs=blobs)
-
-    if blobs is not None:
-        # sanity check, blobs should never get past typed transactions check above
-        raise TypeError("Blob data is not supported for legacy transactions.")
-
+def serializable_unsigned_transaction_from_dict(transaction_dict:
+    TransactionDictType, blobs: Optional[Blobs]=None) ->Union[
+    TypedTransaction, Transaction, UnsignedTransaction]:
+    """Convert a transaction dictionary to a serializable unsigned transaction object"""
+    # First validate the transaction fields
     assert_valid_fields(transaction_dict)
-    filled_transaction = pipe(
-        transaction_dict,
-        dict,
-        partial(merge, TRANSACTION_DEFAULTS),
-        chain_id_to_v,
-        apply_formatters_to_dict(LEGACY_TRANSACTION_FORMATTERS),
-    )
-    if "v" in filled_transaction:
-        serializer = Transaction
+    
+    # Fill in any missing defaults
+    filled_transaction = fill_transaction_defaults(transaction_dict)
+    
+    # Set transaction type if needed (for EIP-2718 typed transactions)
+    typed_transaction = set_transaction_type_if_needed(filled_transaction)
+    
+    if typed_transaction is not None:
+        # Handle typed transaction case
+        return TypedTransaction.from_dict(typed_transaction, blobs=blobs)
     else:
-        serializer = UnsignedTransaction
-    return serializer.from_dict(filled_transaction)
+        # Handle legacy transaction case
+        chain_aware_txn = chain_id_to_v(filled_transaction)
+        unsigned_fields = {
+            k: v for k, v in chain_aware_txn.items()
+            if k in dict(UNSIGNED_TRANSACTION_FIELDS).keys()
+        }
+        return UnsignedTransaction(**unsigned_fields)
 
 
 def encode_transaction(
@@ -173,10 +172,6 @@ def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
 def chain_id_to_v(transaction_dict: TransactionDictType) -> Dict[str, Any]:
     # See EIP 155
     chain_id = transaction_dict.pop("chainId")
-    if chain_id is None:
-        return transaction_dict
-    else:
-        return dict(transaction_dict, v=chain_id, r=0, s=0)
 
 
 # type ignored because curry doesn't preserve typing
