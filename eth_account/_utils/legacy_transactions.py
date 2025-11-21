@@ -57,11 +57,8 @@ UNSIGNED_TRANSACTION_FIELDS = (
 
 
 class Transaction(HashableRLP):
-    fields = UNSIGNED_TRANSACTION_FIELDS + (
-        ("v", big_endian_int),
-        ("r", big_endian_int),
-        ("s", big_endian_int),
-    )
+    fields = UNSIGNED_TRANSACTION_FIELDS + (('v', big_endian_int), ('r',
+        big_endian_int), ('s', big_endian_int))
 
 
 class UnsignedTransaction(HashableRLP):
