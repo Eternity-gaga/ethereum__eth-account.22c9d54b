@@ -134,27 +134,8 @@ def find_type_dependencies(
 ) -> Set[str]:
     if results is None:
         results = set()
-
-    # a type must be a string
-    if not isinstance(type_, str):
-        raise ValueError(
-            "Invalid find_type_dependencies input: expected string, got "
-            f"`{type_}` of type `{type(type_)}`"
-        )
     # get core type if it's an array type
     type_ = parse_core_array_type(type_)
-
-    if (
-        # don't look for dependencies of solidity types
-        type_ in EIP712_SOLIDITY_TYPES
-        # found a type that's already been added
-        or type_ in results
-    ):
-        return results
-
-    # found a type that isn't defined
-    elif type_ not in types:
-        raise ValueError(f"No definition of type `{type_}`")
 
     results.add(type_)
 
