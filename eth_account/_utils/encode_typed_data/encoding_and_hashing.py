@@ -223,22 +223,21 @@ def hash_eip712_message(
 
 
 def hash_domain(domain_data: Dict[str, Any]) -> bytes:
-    eip712_domain_map = {
-        "name": {"name": "name", "type": "string"},
-        "version": {"name": "version", "type": "string"},
-        "chainId": {"name": "chainId", "type": "uint256"},
-        "verifyingContract": {"name": "verifyingContract", "type": "address"},
-        "salt": {"name": "salt", "type": "bytes32"},
-    }
-
-    for k in domain_data.keys():
-        if k not in eip712_domain_map.keys():
-            raise ValueError(f"Invalid domain key: `{k}`")
-
+    """Hash the EIP-712 domain separator data"""
     domain_types = {
         "EIP712Domain": [
-            eip712_domain_map[k] for k in eip712_domain_map.keys() if k in domain_data
+            {"name": "name", "type": "string"},
+            {"name": "version", "type": "string"},
+            {"name": "chainId", "type": "uint256"},
+            {"name": "verifyingContract", "type": "address"},
+            {"name": "salt", "type": "bytes32"},
         ]
     }
-
-    return hash_struct("EIP712Domain", domain_types, domain_data)
+    
+    # Filter out None values from domain_data
+    filtered_domain_data = {
+        k: v for k, v in domain_data.items() 
+        if v is not None and k in [field["name"] for field in domain_types["EIP712Domain"]]
+    }
+    
+    return hash_struct("EIP712Domain", domain_types, filtered_domain_data)
