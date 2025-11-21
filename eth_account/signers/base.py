@@ -87,14 +87,16 @@ class BaseAccount(ABC):
         :param dict transaction_dict: transaction with all fields specified
         """
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: Any) ->bool:
         """
         Equality test between two accounts.
 
         Two accounts are considered the same if they are exactly the same type,
         and can sign for the same address.
         """
-        return type(self) is type(other) and self.address == other.address
+        if not isinstance(other, type(self)):
+            return False
+        return self.address == other.address
 
     def __hash__(self) -> int:
         return hash((type(self), self.address))
