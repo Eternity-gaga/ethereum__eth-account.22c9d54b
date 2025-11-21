@@ -63,10 +63,12 @@ def set_transaction_type_if_needed(
 
 
 # JSON-RPC to rlp transaction structure
-def transaction_rpc_to_rlp_structure(dictionary: Dict[str, Any]) -> Dict[str, Any]:
+def transaction_rpc_to_rlp_structure(dictionary: Dict[str, Any]) ->Dict[str,
+    Any]:
     """
     Convert a JSON-RPC-structured transaction to an rlp-structured transaction.
     """
+    dictionary = dict(dictionary)  # create a copy to avoid modifying original
     access_list = dictionary.get("accessList")
     if access_list:
         dictionary = dissoc(dictionary, "accessList")
