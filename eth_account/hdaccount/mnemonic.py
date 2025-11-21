@@ -143,11 +143,12 @@ class Mnemonic:
         return sorted(Path(f).stem for f in WORDLIST_DIR.rglob("*.txt"))
 
     @staticmethod
-    def list_languages_enum() -> List[Language]:
+    def list_languages_enum() ->List[Language]:
         """
         Returns a list of Language objects available for the seed phrase
         """
-        return sorted(Language(Path(f).stem) for f in WORDLIST_DIR.rglob("*.txt"))
+        languages = sorted(Path(f).stem for f in WORDLIST_DIR.rglob("*.txt"))
+        return [Language(lang) for lang in languages]
 
     @classmethod
     def detect_language(cls, raw_mnemonic: str) -> Language:
