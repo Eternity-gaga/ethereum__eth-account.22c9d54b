@@ -197,6 +197,8 @@ class BlobTransaction(_TypedTransactionImplementation):
         has_blobs = blobs is not None
 
         if "tx_payload_body" in dictionary:
+            dictionary = set_transaction_type_if_needed(dictionary)
+        else:
             dictionary = dict(
                 zip(
                     (
@@ -208,8 +210,6 @@ class BlobTransaction(_TypedTransactionImplementation):
                 )
             )
             dictionary["type"] = cls.transaction_type
-        else:
-            dictionary = set_transaction_type_if_needed(dictionary)
 
         # Validate fields.
         cls.assert_valid_fields(dictionary, has_blobs=has_blobs)
