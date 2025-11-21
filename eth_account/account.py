@@ -544,12 +544,6 @@ class Account(AccountLocalActions):
             '0x2c7536E3605D9C16a7a3D7b1898e529396a65c23'
         """  # noqa: E501
         txn_bytes = HexBytes(serialized_transaction)
-        if len(txn_bytes) > 0 and txn_bytes[0] <= 0x7F:
-            # We are dealing with a typed transaction.
-            typed_transaction = TypedTransaction.from_bytes(txn_bytes)
-            msg_hash = typed_transaction.hash()
-            vrs = typed_transaction.vrs()
-            return cast(ChecksumAddress, self._recover_hash(msg_hash, vrs=vrs))
 
         txn = Transaction.from_bytes(txn_bytes)
         msg_hash = hash_of_signed_transaction(txn)
