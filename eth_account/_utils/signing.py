@@ -122,10 +122,19 @@ def extract_chain_id(raw_v: int) -> Tuple[Optional[int], int]:
 
 
 def to_standard_signature_bytes(ethereum_signature_bytes: bytes) -> bytes:
-    rs = ethereum_signature_bytes[:-1]
-    v = to_int(ethereum_signature_bytes[-1])
-    standard_v = to_standard_v(v)
-    return rs + to_bytes(standard_v)
+    """Convert Ethereum signature bytes to standard format (65 bytes: 32 for r, 32 for s, 1 for v)"""
+    if len(ethereum_signature_bytes) != 65:
+        raise ValueError("Ethereum signature must be 65 bytes long")
+    
+    r = ethereum_signature_bytes[:32]
+    s = ethereum_signature_bytes[32:64]
+    v = ethereum_signature_bytes[64:]
+    
+    # Pad r and s to 32 bytes if they're shorter (though they shouldn't be in a proper signature)
+    padded_r = r.rjust(32, b'\x00')
+    padded_s = s.rjust(32, b'\x00')
+    
+    return padded_r + padded_s + v
 
 
 def to_standard_v(enhanced_v: int) -> int:
