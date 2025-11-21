@@ -59,14 +59,11 @@ class SignableMessage(NamedTuple):
 
 
 def _hash_eip191_message(signable_message: SignableMessage) -> Hash32:
-    version = signable_message.version
     if len(version) != 1:
         raise ValidationError(
             f"The supplied message version is {version!r}. "
             "The EIP-191 signable message standard only supports one-byte versions."
         )
-
-    joined = b"\x19" + version + signable_message.header + signable_message.body
     return Hash32(keccak(joined))
 
 
