@@ -190,17 +190,11 @@ class Account(AccountLocalActions):
         """  # noqa: E501
         if isinstance(keyfile_json, str):
             keyfile = json.loads(keyfile_json)
-        elif is_dict(keyfile_json):
-            keyfile = keyfile_json
-        else:
-            raise TypeError(
-                "The keyfile should be supplied as a JSON string, or a dictionary."
-            )
         password_bytes = text_if_str(to_bytes, password)
         # type ignored because eth_keyfile appears to be using the wrong type for
         # the password arg.
         # once fixed there, this should error and can be removed
-        return HexBytes(decode_keyfile_json(keyfile, password_bytes))  # type: ignore[arg-type]  # noqa: E501
+        return HexBytes(decode_keyfile_json(keyfile, password_bytes))
 
     @classmethod
     def encrypt(
