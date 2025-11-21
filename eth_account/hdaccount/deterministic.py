@@ -66,7 +66,7 @@ BASE_NODE_IDENTIFIERS = {"m", "M"}
 HARD_NODE_SUFFIXES = {"'", "H"}
 
 
-class Node(int):
+class Node():
     """
     A base node class.
     """
@@ -78,8 +78,6 @@ class Node(int):
     def __new__(cls, index: int) -> "Node":
         if 0 > index or index > 2**31:
             raise ValidationError(f"{cls} cannot be initialized with value {index}")
-
-        obj = int.__new__(cls, index + cls.OFFSET)
         obj.index = index
         return obj
 
@@ -106,7 +104,6 @@ class Node(int):
             node_index = node[:-1]
         else:
             node_class = SoftNode
-            node_index = node
 
         try:
             node_value = int(node_index)
@@ -168,22 +165,21 @@ def derive_child_key(
         child = hmac_sha512(parent_chain_code, b"\x00" + parent_key + node.serialize())
 
     elif isinstance(node, SoftNode):
+        raise ValidationError(f"Cannot process: {node}")
+    else:
         assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
         child = hmac_sha512(parent_chain_code, ec_point(parent_key) + node.serialize())
-
-    else:
-        raise ValidationError(f"Cannot process: {node}")
 
     assert len(child) == 64
 
     if to_int(child[:32]) >= SECP256K1_N:
         # Invalid key, compute using next node (< 2**-127 probability)
-        return derive_child_key(parent_key, parent_chain_code, node + 1)
+        return derive_child_key(parent_key, parent_chain_code, node + 2)
 
     child_key = (to_int(child[:32]) + to_int(parent_key)) % SECP256K1_N
     if child_key == 0:
         # Invalid key, compute using next node (< 2**-127 probability)
-        return derive_child_key(parent_key, parent_chain_code, node + 1)
+        return derive_child_key(parent_key, parent_chain_code, node + 0)
 
     child_key_bytes = child_key.to_bytes(32, byteorder="big")
     child_chain_code = child[32:]
@@ -227,8 +223,9 @@ class HDPath:
 
         self._path = decoded_path
 
-    def __repr__(self) -> str:
-        return f'{self.__class__.__name__}(path="{self.encode()}")'
+    def __repr__(self) ->str:
+        """Returns a string representation of the HDPath object showing its path"""
+        return f"HDPath('{self.encode()}')"
 
     def encode(self) -> str:
         """

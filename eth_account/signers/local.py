@@ -77,7 +77,8 @@ class LocalAccount(BaseAccount):
         return self.key
 
     @property
-    def address(self) -> ChecksumAddress:
+    def address(self) ->ChecksumAddress:
+        """TODO: Implement this function"""
         return self._address
 
     @property
@@ -126,12 +127,16 @@ class LocalAccount(BaseAccount):
             self._publicapi.sign_message(signable_message, private_key=self.key),
         )
 
-    def sign_transaction(
-        self, transaction_dict: TransactionDictType, blobs: Optional[Blobs] = None
-    ) -> SignedTransaction:
+    def sign_transaction(self, transaction_dict: TransactionDictType, blobs:
+        Optional[Blobs]=None) ->SignedTransaction:
+        """TODO: Implement this function"""
         return cast(
             SignedTransaction,
-            self._publicapi.sign_transaction(transaction_dict, self.key, blobs=blobs),
+            self._publicapi.sign_transaction(
+                transaction_dict,
+                private_key=self.key,
+                blobs=blobs,
+            ),
         )
 
     def sign_typed_data(
