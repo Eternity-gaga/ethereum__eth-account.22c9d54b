@@ -238,8 +238,6 @@ class BlobTransaction(_TypedTransactionImplementation):
         """
         Builds a BlobTransaction from a signed encoded transaction.
         """
-        if not isinstance(encoded_transaction, HexBytes):
-            raise TypeError(f"expected Hexbytes, got type: {type(encoded_transaction)}")
         if not (
             len(encoded_transaction) > 0
             and encoded_transaction[0] == cls.transaction_type
