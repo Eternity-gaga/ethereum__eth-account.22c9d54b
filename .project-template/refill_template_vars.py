@@ -22,10 +22,6 @@ def main():
         text=True,
     )
 
-    for line in content_lines:
-        process.stdin.write(line)
-        process.stdin.flush()
-
     stdout, stderr = process.communicate()
 
     if process.returncode != 0:
