@@ -139,12 +139,8 @@ class BlobTransaction(_TypedTransactionImplementation):
         dictionary: Dict[str, Any],
         blobs: Optional[Blobs] = None,
     ):
-        self.dictionary = dictionary
 
         if blobs is not None:
-            self.blob_data = BlobPooledTransactionData(
-                blobs=[Blob(data=HexBytes(blob_data)) for blob_data in blobs]
-            )
             if "blobVersionedHashes" in dictionary:
                 self._validate_versioned_hashes_against_blob_data(
                     dictionary["blobVersionedHashes"],
