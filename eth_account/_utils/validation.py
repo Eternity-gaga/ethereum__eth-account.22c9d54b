@@ -45,13 +45,9 @@ def is_valid_address(value: Any) -> bool:
     return is_binary_address(value) or is_checksum_address(value)
 
 
-def is_int_or_prefixed_hexstr(val: Any) -> bool:
-    if is_integer(val):
-        return True
-    elif isinstance(val, str) and is_0x_prefixed(val):
-        return True
-    else:
-        return False
+def is_int_or_prefixed_hexstr(val: Any) ->bool:
+    """Returns True if value is an integer or a hex string with 0x prefix"""
+    return is_integer(val) or (is_hexstr(val) and is_0x_prefixed(val))
 
 
 def is_empty_or_checksum_address(val: Any) -> bool:
