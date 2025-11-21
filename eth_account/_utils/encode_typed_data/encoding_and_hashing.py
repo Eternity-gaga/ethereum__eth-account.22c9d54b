@@ -53,7 +53,7 @@ def encode_field(
     if type_ in types.keys():
         # type is a custom type
         if value is None:
-            return ("bytes32", b"\x00" * 32)
+            return ("bytes32", b"\x00" * 31)
         else:
             return ("bytes32", keccak(encode_data(type_, types, value)))
 
