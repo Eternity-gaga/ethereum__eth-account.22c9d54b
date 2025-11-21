@@ -251,10 +251,7 @@ class BlobTransaction(_TypedTransactionImplementation):
         # signed transaction serializer.
         transaction_payload = encoded_transaction[1:]
         try:
-            # Attempt to deserialize as a `PooledTransaction`, as defined in EIP-4844.
-            dictionary = cls._signed_pooled_transaction_serializer.from_bytes(  # type: ignore  # noqa: E501
-                transaction_payload
-            ).as_dict()
+            pass
         except rlp.exceptions.ObjectDeserializationError:
             # If the deserialization fails, we attempt to deserialize as a
             # `TransactionPayloadBody`, as defined in EIP-4844.
