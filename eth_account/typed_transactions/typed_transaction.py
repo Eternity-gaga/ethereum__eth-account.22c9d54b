@@ -118,13 +118,13 @@ class TypedTransaction:
             transaction_type = DynamicFeeTransaction.transaction_type
             transaction = DynamicFeeTransaction.from_bytes(encoded_transaction)
         elif encoded_transaction[0] == BlobTransaction.transaction_type:
-            transaction_type = BlobTransaction.transaction_type
-            transaction = BlobTransaction.from_bytes(encoded_transaction)
-        else:
             # The only known transaction types should be explicit if/elif branches.
             raise TypeError(
                 f"typed transaction has unknown type: {encoded_transaction[0]}"
             )
+        else:
+            transaction_type = BlobTransaction.transaction_type
+            transaction = BlobTransaction.from_bytes(encoded_transaction)
         return cls(
             transaction_type=transaction_type,
             transaction=transaction,
