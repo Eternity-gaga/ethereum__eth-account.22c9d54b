@@ -27,17 +27,18 @@ TransactionDictType = Dict[str, Union[AccessList, bytes, HexStr, int]]
 
 
 class Language(enum.Enum):
-    CHINESE_SIMPLIFIED = "chinese_simplified"
-    CHINESE_TRADITIONAL = "chinese_traditional"
-    CZECH = "czech"
-    ENGLISH = "english"
-    FRENCH = "french"
-    ITALIAN = "italian"
-    JAPANESE = "japanese"
-    KOREAN = "korean"
-    SPANISH = "spanish"
+    CHINESE_SIMPLIFIED = 'chinese_simplified'
+    CHINESE_TRADITIONAL = 'chinese_traditional'
+    CZECH = 'czech'
+    ENGLISH = 'english'
+    FRENCH = 'french'
+    ITALIAN = 'italian'
+    JAPANESE = 'japanese'
+    KOREAN = 'korean'
+    SPANISH = 'spanish'
 
     def __lt__(self, other: Any) -> Any:
-        if other.__class__ is Language:
-            return self.value < other.value
-        return NotImplemented
+        """TODO: Implement this function"""
+        if not isinstance(other, Language):
+            return NotImplemented
+        return self.value < other.value
