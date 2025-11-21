@@ -73,30 +73,39 @@ class TypedTransaction:
         return self.transaction.blob_data
 
     @classmethod
-    def from_dict(
-        cls, dictionary: Dict[str, Any], blobs: Optional[Blobs] = None
-    ) -> "TypedTransaction":
+    def from_dict(cls, dictionary: Dict[str, Any], blobs: Optional[Blobs]=None
+        ) ->'TypedTransaction':
         """
         Builds a TypedTransaction from a dictionary.
         Verifies the dictionary is well formed.
         """
-        dictionary = set_transaction_type_if_needed(dictionary)
-        if not ("type" in dictionary and is_int_or_prefixed_hexstr(dictionary["type"])):
-            raise ValueError("missing or incorrect transaction type")
-        # Switch on the transaction type to choose the correct constructor.
-        transaction_type = pipe(dictionary["type"], hexstr_if_str(to_int))
-        transaction: Any
+        normalized_dict = normalize_transaction_dict(dictionary)
+        normalized_dict = set_transaction_type_if_needed(normalized_dict)
+    
+        if 'type' not in normalized_dict:
+            raise ValueError("Transaction dictionary missing 'type' field")
+    
+        transaction_type = pipe(
+            normalized_dict['type'],
+            hexstr_if_str(to_int),
+        )
+    
+        transaction: Union[DynamicFeeTransaction, AccessListTransaction, BlobTransaction]
+    
         if transaction_type == AccessListTransaction.transaction_type:
-            transaction = AccessListTransaction
+            transaction = AccessListTransaction.from_dict(normalized_dict)
         elif transaction_type == DynamicFeeTransaction.transaction_type:
-            transaction = DynamicFeeTransaction
+            transaction = DynamicFeeTransaction.from_dict(normalized_dict)
         elif transaction_type == BlobTransaction.transaction_type:
-            transaction = BlobTransaction
+            if blobs is None:
+                raise ValueError("Blob transaction requires blobs parameter")
+            transaction = BlobTransaction.from_dict(normalized_dict, blobs)
         else:
-            raise TypeError(f"Unknown Transaction type: {transaction_type}")
+            raise TypeError(f"typed transaction has unknown type: {transaction_type}")
+    
         return cls(
             transaction_type=transaction_type,
-            transaction=transaction.from_dict(dictionary, blobs=blobs),
+            transaction=transaction,
         )
 
     @classmethod
