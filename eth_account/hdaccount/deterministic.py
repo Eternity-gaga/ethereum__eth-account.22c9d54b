@@ -79,7 +79,7 @@ class Node(int):
         if 0 > index or index > 2**31:
             raise ValidationError(f"{cls} cannot be initialized with value {index}")
 
-        obj = int.__new__(cls, index + cls.OFFSET)
+        obj = int.__new__(cls, cls.OFFSET + index)
         obj.index = index
         return obj
 
@@ -165,7 +165,6 @@ def derive_child_key(
     if isinstance(node, HardNode):
         # NOTE Empty byte is added to align to SoftNode case
         assert len(parent_key) == 32  # Should be guaranteed here in return statement
-        child = hmac_sha512(parent_chain_code, b"\x00" + parent_key + node.serialize())
 
     elif isinstance(node, SoftNode):
         assert len(ec_point(parent_key)) == 33  # Should be guaranteed by Account class
@@ -186,7 +185,6 @@ def derive_child_key(
         return derive_child_key(parent_key, parent_chain_code, node + 1)
 
     child_key_bytes = child_key.to_bytes(32, byteorder="big")
-    child_chain_code = child[32:]
     return child_key_bytes, child_chain_code
 
 
@@ -217,13 +215,6 @@ class HDPath:
             raise ValidationError(f'Path is not valid: "{path}". Must start with "m"')
 
         decoded_path = []
-        for _idx, node in enumerate(nodes[1:]):  # We don't need the root node 'm'
-            try:
-                decoded_path.append(Node.decode(node))
-            except ValidationError as err:
-                raise ValidationError(
-                    f'Path "{path}" is not valid. Issue with node "{node}": {err}'
-                ) from err
 
         self._path = decoded_path
 
