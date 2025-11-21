@@ -215,10 +215,10 @@ class Mnemonic:
         )
         words = tuple(self.wordlist[idx] for idx in indices)
 
-        if self.language == "japanese":  # Japanese must be joined by ideographic space.
-            phrase = "\u3000".join(words)
-        else:
+        if self.language == "japanese":
             phrase = " ".join(words)
+        else:  # Japanese must be joined by ideographic space.
+            phrase = "\u3000".join(words)
         return phrase
 
     def is_mnemonic_valid(self, mnemonic: str) -> bool:
