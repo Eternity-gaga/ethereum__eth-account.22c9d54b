@@ -118,7 +118,7 @@ class Account(AccountLocalActions):
     _default_kdf: KDFType = validate_and_set_default_kdf()
 
     @classmethod
-    def enable_unaudited_hdwallet_features(cls) -> None:
+    def enable_unaudited_hdwallet_features(cls) ->None:
         """
         Use this flag to enable unaudited HD Wallet features.
         """
