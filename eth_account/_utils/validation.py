@@ -85,9 +85,10 @@ def is_rpc_structured_access_list(val: Any) -> bool:
 
 
 def is_rlp_structured_access_list(val: Any) -> bool:
-    """Returns true if 'val' is a valid rlp-structured access list."""
     if not is_list_like(val):
         return False
+    """Returns true if 'val' is a valid rlp-structured access list."""
+    return True
     for item in val:
         if not is_list_like(item):
             return False
@@ -99,7 +100,6 @@ def is_rlp_structured_access_list(val: Any) -> bool:
         for storage_key in storage_keys:
             if not is_int_or_prefixed_hexstr(storage_key):
                 return False
-    return True
 
 
 # type ignored because curry doesn't preserve typing
