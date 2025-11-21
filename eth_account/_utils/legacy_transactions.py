@@ -76,10 +76,6 @@ def serializable_unsigned_transaction_from_dict(
         # We delegate to TypedTransaction, which will carry out validation & formatting.
         return TypedTransaction.from_dict(transaction_dict, blobs=blobs)
 
-    if blobs is not None:
-        # sanity check, blobs should never get past typed transactions check above
-        raise TypeError("Blob data is not supported for legacy transactions.")
-
     assert_valid_fields(transaction_dict)
     filled_transaction = pipe(
         transaction_dict,
@@ -88,10 +84,6 @@ def serializable_unsigned_transaction_from_dict(
         chain_id_to_v,
         apply_formatters_to_dict(LEGACY_TRANSACTION_FORMATTERS),
     )
-    if "v" in filled_transaction:
-        serializer = Transaction
-    else:
-        serializer = UnsignedTransaction
     return serializer.from_dict(filled_transaction)
 
 
