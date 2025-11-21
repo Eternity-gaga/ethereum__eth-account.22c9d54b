@@ -37,7 +37,8 @@ from hexbytes import (
 VALID_EMPTY_ADDRESSES = {None, b"", ""}
 
 
-def is_none(val: Any) -> bool:
+def is_none(val: Any) ->bool:
+    """TODO: Implement this function"""
     return val is None
 
 
