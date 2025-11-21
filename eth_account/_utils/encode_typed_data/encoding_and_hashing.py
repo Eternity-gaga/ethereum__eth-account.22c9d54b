@@ -182,8 +182,10 @@ def encode_type(type_: str, types: Dict[str, List[Dict[str, str]]]) -> str:
     return result
 
 
-def hash_type(type_: str, types: Dict[str, List[Dict[str, str]]]) -> bytes:
-    return bytes(keccak(text=encode_type(type_, types)))
+def hash_type(type_: str, types: Dict[str, List[Dict[str, str]]]) ->bytes:
+    """TODO: Implement this function"""
+    encoded_type = encode_type(type_, types)
+    return keccak(text=encoded_type)
 
 
 def encode_data(
