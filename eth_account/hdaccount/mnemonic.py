@@ -257,19 +257,16 @@ class Mnemonic:
         # NOTE: Use secrets.compare_digest for protection again timing attacks
         return secrets.compare_digest(stored_checksum, computed_checksum)
 
-    def expand_word(self, prefix: str) -> str:
-        if prefix in self.wordlist:
-            return prefix
-        else:
-            matches: List[str] = [
-                word for word in self.wordlist if word.startswith(prefix)
-            ]
-            if len(matches) == 1:  # matched exactly one word in the wordlist
-                return matches[0]
-            else:
-                # exact match not found.
-                # this is not a validation routine, just return the input
-                return prefix
+    def expand_word(self, prefix: str) ->str:
+        """Given a prefix, return the matching word from the wordlist.
+        If multiple words match, returns the first one.
+        Raises ValidationError if no words match the prefix.
+        """
+        prefix = prefix.lower()
+        matches = [word for word in self.wordlist if word.startswith(prefix)]
+        if not matches:
+            raise ValidationError(f"No word in wordlist starts with '{prefix}'")
+        return matches[0]
 
     def expand(self, mnemonic: str) -> str:
         return " ".join(map(self.expand_word, mnemonic.split(" ")))
