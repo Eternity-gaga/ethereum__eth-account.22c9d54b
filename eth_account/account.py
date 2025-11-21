@@ -429,13 +429,10 @@ class Account(AccountLocalActions):
         return self.from_mnemonic(mnemonic, passphrase, account_path), mnemonic
 
     @combomethod
-    def recover_message(
-        self,
-        signable_message: SignableMessage,
-        vrs: Optional[Tuple[VRS, VRS, VRS]] = None,
-        signature: Optional[bytes] = None,
-    ) -> ChecksumAddress:
-        r"""
+    def recover_message(self, signable_message: SignableMessage, vrs: Optional[
+        Tuple[VRS, VRS, VRS]]=None, signature: Optional[bytes]=None
+        ) ->ChecksumAddress:
+        """
         Get the address of the account that signed the given message.
         You must specify exactly one of: vrs or signature
 
@@ -479,9 +476,9 @@ class Account(AccountLocalActions):
             '0x5ce9454909639D2D17A3F753ce7d93fa0b9aB12E'
 
             >>> vrs = (
-            ...   b'\x1c',
-            ...   b'\xe6\xca\x9b\xbaX\xc8\x86\x11\xfa\xd6jl\xe8\xf9\x96\x90\x81\x95Y8\x07\xc4\xb3\x8b\xd5(\xd2\xcf\xf0\x9dN\xb3',
-            ...   b'>[\xfb\xbfM>9\xb1\xa2\xfd\x81jv\x80\xc1\x9e\xbe\xba\xf3\xa1A\xb29\x93J\xd4<\xb3?\xce\xc8\xce')
+            ...   b'\\x1c',
+            ...   b'\\xe6\\xca\\x9b\\xbaX\\xc8\\x86\\x11\\xfa\\xd6jl\\xe8\\xf9\\x96\\x90\\x81\\x95Y8\\x07\\xc4\\xb3\\x8b\\xd5(\\xd2\\xcf\\xf0\\x9dN\\xb3',
+            ...   b'>[\\xfb\\xbfM>9\\xb1\\xa2\\xfd\\x81jv\\x80\\xc1\\x9e\\xbe\\xba\\xf3\\xa1A\\xb29\\x93J\\xd4<\\xb3?\\xce\\xc8\\xce')
             >>> Account.recover_message(message, vrs=vrs)
             '0x5ce9454909639D2D17A3F753ce7d93fa0b9aB12E'
 
@@ -489,16 +486,16 @@ class Account(AccountLocalActions):
             >>> signature = '0xe6ca9bba58c88611fad66a6ce8f996908195593807c4b38bd528d2cff09d4eb33e5bfbbf4d3e39b1a2fd816a7680c19ebebaf3a141b239934ad43cb33fcec8ce1c'
             >>> Account.recover_message(message, signature=signature)
             '0x5ce9454909639D2D17A3F753ce7d93fa0b9aB12E'
-            >>> signature = b'\xe6\xca\x9b\xbaX\xc8\x86\x11\xfa\xd6jl\xe8\xf9\x96\x90\x81\x95Y8\x07\xc4\xb3\x8b\xd5(\xd2\xcf\xf0\x9dN\xb3>[\xfb\xbfM>9\xb1\xa2\xfd\x81jv\x80\xc1\x9e\xbe\xba\xf3\xa1A\xb29\x93J\xd4<\xb3?\xce\xc8\xce\x1c'
+            >>> signature = b'\\xe6\\xca\\x9b\\xbaX\\xc8\\x86\\x11\\xfa\\xd6jl\\xe8\\xf9\\x96\\x90\\x81\\x95Y8\\x07\\xc4\\xb3\\x8b\\xd5(\\xd2\\xcf\\xf0\\x9dN\\xb3>[\\xfb\\xbfM>9\\xb1\\xa2\\xfd\\x81jv\\x80\\xc1\\x9e\\xbe\\xba\\xf3\\xa1A\\xb29\\x93J\\xd4<\\xb3?\\xce\\xc8\\xce\\x1c'
             >>> Account.recover_message(message, signature=signature)
             '0x5ce9454909639D2D17A3F753ce7d93fa0b9aB12E'
             >>> # Caution about this approach: likely problems if there are leading 0s
             >>> signature = 0xe6ca9bba58c88611fad66a6ce8f996908195593807c4b38bd528d2cff09d4eb33e5bfbbf4d3e39b1a2fd816a7680c19ebebaf3a141b239934ad43cb33fcec8ce1c
             >>> Account.recover_message(message, signature=signature)
             '0x5ce9454909639D2D17A3F753ce7d93fa0b9aB12E'
-        """  # noqa: E501
+        """
         message_hash = _hash_eip191_message(signable_message)
-        return cast(ChecksumAddress, self._recover_hash(message_hash, vrs, signature))
+        return self._recover_hash(message_hash, vrs, signature)
 
     @combomethod
     def _recover_hash(
