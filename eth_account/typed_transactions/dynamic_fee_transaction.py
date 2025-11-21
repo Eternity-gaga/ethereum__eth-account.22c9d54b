@@ -230,7 +230,6 @@ class DynamicFeeTransaction(_TypedTransactionImplementation):
         """
         if not all(k in self.dictionary for k in "vrs"):
             raise ValueError("attempting to encode an unsigned transaction")
-        rlp_serializer = self.__class__._signed_transaction_serializer
         rlp_structured_dict = transaction_rpc_to_rlp_structure(self.dictionary)
         payload = rlp.encode(
             rlp_serializer.from_dict(rlp_structured_dict)  # type: ignore
