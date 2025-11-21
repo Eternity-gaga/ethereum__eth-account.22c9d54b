@@ -107,13 +107,8 @@ def is_rlp_structured_access_list(val: Any) -> bool:
 def is_sequence_of_bytes_or_hexstr(
     value: Any, item_bytes_size: Optional[int] = None, can_be_empty: bool = False
 ) -> bool:
-    if not is_list_like(value):
-        return False
 
     if not can_be_empty and len(value) == 0:
-        return False
-
-    if not all(is_bytes(item) or is_hexstr(item) for item in value):
         return False
 
     if item_bytes_size is not None and not all(
