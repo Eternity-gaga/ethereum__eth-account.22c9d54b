@@ -95,28 +95,25 @@ def serializable_unsigned_transaction_from_dict(
     return serializer.from_dict(filled_transaction)
 
 
-def encode_transaction(
-    unsigned_transaction: Union[UnsignedTransaction, TypedTransaction],
-    vrs: Tuple[int, int, int],
-) -> bytes:
-    (v, r, s) = vrs
-    chain_naive_transaction = dissoc(unsigned_transaction.as_dict(), "v", "r", "s")
+def encode_transaction(unsigned_transaction: Union[UnsignedTransaction,
+    TypedTransaction], vrs: Tuple[int, int, int]) -> bytes:
+    """Encode an unsigned transaction with signature components (v, r, s) into a signed transaction"""
     if isinstance(unsigned_transaction, TypedTransaction):
-        # Typed transaction have their own encoding format,
-        # so we must delegate the encoding.
-        chain_naive_transaction["v"] = v
-        chain_naive_transaction["r"] = r
-        chain_naive_transaction["s"] = s
-        blob_data = unsigned_transaction.blob_data
-        signed_typed_transaction = TypedTransaction.from_dict(
-            chain_naive_transaction,
-            blobs=[blob.as_bytes() for blob in blob_data.blobs] if blob_data else None,
+        return unsigned_transaction.encode_with_signature(vrs)
+    else:
+        v, r, s = vrs
+        signed_transaction = Transaction(
+            unsigned_transaction.nonce,
+            unsigned_transaction.gasPrice,
+            unsigned_transaction.gas,
+            unsigned_transaction.to,
+            unsigned_transaction.value,
+            unsigned_transaction.data,
+            v,
+            r,
+            s,
         )
-        return signed_typed_transaction.encode()
-
-    signed_transaction = Transaction(v=v, r=r, s=s, **chain_naive_transaction)
-    # type ignored because pyrlp is not typed
-    return rlp.encode(signed_transaction)  # type: ignore[no-any-return]
+        return rlp.encode(signed_transaction)
 
 
 TRANSACTION_DEFAULTS = {
@@ -142,32 +139,22 @@ REQUIRED_TRANSACTION_KEYS = ALLOWED_TRANSACTION_KEYS.difference(
 )
 
 
-def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
-    # check if any keys are missing
-    missing_keys = REQUIRED_TRANSACTION_KEYS.difference(transaction_dict.keys())
-    if missing_keys:
-        raise TypeError(f"Transaction must include these fields: {repr(missing_keys)}")
+def assert_valid_fields(transaction_dict: TransactionDictType) ->None:
+    """Validate that transaction dictionary contains only allowed keys and all required fields"""
+    # Check for disallowed keys
+    disallowed_keys = set(transaction_dict.keys()) - ALLOWED_TRANSACTION_KEYS
+    if disallowed_keys:
+        raise ValueError(f"Transaction can only have the keys {ALLOWED_TRANSACTION_KEYS}, but got {disallowed_keys}")
 
-    # check if any extra keys were specified
-    superfluous_keys = set(transaction_dict.keys()).difference(ALLOWED_TRANSACTION_KEYS)
-    if superfluous_keys:
-        raise TypeError(
-            "Transaction must not include unrecognized fields: "
-            f"{repr(superfluous_keys)}"
-        )
+    # Check for missing required keys
+    missing_required_keys = REQUIRED_TRANSACTION_KEYS - set(transaction_dict.keys())
+    if missing_required_keys:
+        raise ValueError(f"Transaction must include {REQUIRED_TRANSACTION_KEYS}. Missing {missing_required_keys}")
 
-    # check for valid types in each field
-    valid_fields: Dict[str, bool]
-    valid_fields = apply_formatters_to_dict(
-        LEGACY_TRANSACTION_VALID_VALUES, transaction_dict
-    )
-    if not all(valid_fields.values()):
-        invalid = {
-            key: transaction_dict[key]
-            for key, valid in valid_fields.items()
-            if not valid
-        }
-        raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
+    # Validate field values
+    for key, validator in LEGACY_TRANSACTION_VALID_VALUES.items():
+        if key in transaction_dict:
+            validator(key, transaction_dict[key])
 
 
 def chain_id_to_v(transaction_dict: TransactionDictType) -> Dict[str, Any]:
