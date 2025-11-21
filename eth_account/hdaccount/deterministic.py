@@ -66,7 +66,7 @@ BASE_NODE_IDENTIFIERS = {"m", "M"}
 HARD_NODE_SUFFIXES = {"'", "H"}
 
 
-class Node(int):
+class Node():
     """
     A base node class.
     """
