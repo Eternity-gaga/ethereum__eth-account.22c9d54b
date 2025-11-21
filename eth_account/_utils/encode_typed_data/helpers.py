@@ -8,12 +8,15 @@ from eth_utils import (
 )
 
 
-def _get_eip712_solidity_types() -> List[str]:
-    types = ["bool", "address", "string", "bytes", "uint", "int"]
-    ints = [f"int{(x + 1) * 8}" for x in range(32)]
-    uints = [f"uint{(x + 1) * 8}" for x in range(32)]
-    bytes_ = [f"bytes{x + 1}" for x in range(32)]
-    return types + ints + uints + bytes_
+def _get_eip712_solidity_types() ->List[str]:
+    """Returns a list of all basic Solidity types supported in EIP-712"""
+    elementary_types = ["address", "bool"]
+    fixed_bytes = [f"bytes{i}" for i in range(1, 33)]
+    int_types = [f"int{i}" for i in range(8, 257, 8)]
+    uint_types = [f"uint{i}" for i in range(8, 257, 8)]
+    dynamic_types = ["string", "bytes"]
+    
+    return elementary_types + fixed_bytes + int_types + uint_types + dynamic_types
 
 
 EIP712_SOLIDITY_TYPES = _get_eip712_solidity_types()
