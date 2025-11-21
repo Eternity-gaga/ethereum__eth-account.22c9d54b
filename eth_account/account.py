@@ -300,12 +300,8 @@ class Account(AccountLocalActions):
         return LocalAccount(key, self)
 
     @combomethod
-    def from_mnemonic(
-        self,
-        mnemonic: str,
-        passphrase: str = "",
-        account_path: str = ETHEREUM_DEFAULT_PATH,
-    ) -> LocalAccount:
+    def from_mnemonic(self, mnemonic: str, passphrase: str='', account_path:
+        str=ETHEREUM_DEFAULT_PATH) ->LocalAccount:
         """
         Generate an account from a mnemonic.
 
@@ -367,10 +363,10 @@ class Account(AccountLocalActions):
                 "enable them by running `Account.enable_unaudited_hdwallet_features()` "
                 "and try again."
             )
+    
         seed = seed_from_mnemonic(mnemonic, passphrase)
         private_key = key_from_seed(seed, account_path)
-        key = self._parse_private_key(private_key)
-        return LocalAccount(key, self)
+        return self.from_key(private_key)
 
     @combomethod
     def create_with_mnemonic(
