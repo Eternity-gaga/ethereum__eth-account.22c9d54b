@@ -58,10 +58,6 @@ class TypedTransaction:
         self, transaction_type: int, transaction: _TypedTransactionImplementation
     ):
         """Should not be called directly. Use instead the 'from_dict' method."""
-        if not isinstance(transaction, _TypedTransactionImplementation):
-            raise TypeError(
-                f"expected _TypedTransactionImplementation, got {type(transaction)}"
-            )
         if not isinstance(transaction_type, int):
             raise TypeError(f"expected int, got {type(transaction_type)}")
         self.transaction_type = transaction_type
