@@ -154,7 +154,8 @@ class Account(AccountLocalActions):
         return cast(LocalAccount, self.from_key(key_bytes))
 
     @staticmethod
-    def decrypt(keyfile_json: Union[str, Dict[str, Any]], password: str) -> HexBytes:
+    def decrypt(keyfile_json: Union[str, Dict[str, Any]], password: str
+        ) ->HexBytes:
         """
         Decrypts a private key.
 
@@ -187,20 +188,15 @@ class Account(AccountLocalActions):
             >>> Account.decrypt(encrypted, 'password')
             HexBytes('0xb25c7db31feed9122727bf0939dc769a96564b2de4c4726d035b36ecf1e5b364')
 
-        """  # noqa: E501
+        """
         if isinstance(keyfile_json, str):
-            keyfile = json.loads(keyfile_json)
-        elif is_dict(keyfile_json):
-            keyfile = keyfile_json
+            keyfile_dict = json.loads(keyfile_json)
         else:
-            raise TypeError(
-                "The keyfile should be supplied as a JSON string, or a dictionary."
-            )
+            keyfile_dict = keyfile_json
+
         password_bytes = text_if_str(to_bytes, password)
-        # type ignored because eth_keyfile appears to be using the wrong type for
-        # the password arg.
-        # once fixed there, this should error and can be removed
-        return HexBytes(decode_keyfile_json(keyfile, password_bytes))  # type: ignore[arg-type]  # noqa: E501
+        private_key = decode_keyfile_json(keyfile_dict, password_bytes)
+        return HexBytes(private_key)
 
     @classmethod
     def encrypt(
