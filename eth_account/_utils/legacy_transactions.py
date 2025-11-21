@@ -190,9 +190,12 @@ def fill_transaction_defaults(
 ChainAwareUnsignedTransaction = Transaction
 
 
-def strip_signature(transaction: Transaction) -> List[Union[int, bytes]]:
-    unsigned_parts = itertools.islice(transaction, len(UNSIGNED_TRANSACTION_FIELDS))
-    return list(unsigned_parts)
+def strip_signature(transaction: Transaction) ->List[Union[int, bytes]]:
+    """TODO: Implement this function"""
+    return [
+        getattr(transaction, field_name)
+        for field_name, _ in UNSIGNED_TRANSACTION_FIELDS
+    ]
 
 
 def vrs_from(transaction: Transaction) -> Generator[int, None, None]:
