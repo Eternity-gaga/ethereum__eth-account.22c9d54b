@@ -61,25 +61,24 @@ def is_empty_or_checksum_address(val: Any) -> bool:
         return is_valid_address(val)
 
 
-def is_rpc_structured_access_list(val: Any) -> bool:
+def is_rpc_structured_access_list(val: Any) ->bool:
     """Returns true if 'val' is a valid JSON-RPC structured access list."""
     if not is_list_like(val):
         return False
-    for d in val:
-        if not is_dict(d):
+    
+    for item in val:
+        if not is_dict(item):
             return False
-        if len(d) != 2:
+        if set(item.keys()) != {'address', 'storageKeys'}:
             return False
-        address = d.get("address")
-        storage_keys = d.get("storageKeys")
-        if any(_ is None for _ in (address, storage_keys)):
+        if not is_valid_address(item['address']):
             return False
-        if not is_address(address):
+        if not is_list_like(item['storageKeys']):
             return False
-        if not is_list_like(storage_keys):
-            return False
-        for storage_key in storage_keys:
+        for storage_key in item['storageKeys']:
             if not is_int_or_prefixed_hexstr(storage_key):
+                return False
+            if len(HexBytes(storage_key)) != 32:
                 return False
     return True
 
