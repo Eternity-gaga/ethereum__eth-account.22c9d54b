@@ -71,8 +71,6 @@ def encode_field(
                 f"Invalid value for field `{name}` of type `{type_}`: "
                 f"expected array, got `{value}` of type `{type(value)}`"
             )
-
-        parsed_type = parse_parent_array_type(type_)
         type_value_pairs = [
             encode_field(types, name, parsed_type, item) for item in value
         ]
@@ -82,8 +80,6 @@ def encode_field(
                 "bytes32",
                 b"\xc5\xd2F\x01\x86\xf7#<\x92~}\xb2\xdc\xc7\x03\xc0\xe5\x00\xb6S\xca\x82';{\xfa\xd8\x04]\x85\xa4p",  # noqa: E501
             )
-
-        data_types, data_hashes = zip(*type_value_pairs)
         return ("bytes32", keccak(encode(data_types, data_hashes)))
 
     elif type_ == "bool":
@@ -93,7 +89,7 @@ def encode_field(
     elif type_.startswith("bytes"):
         if not isinstance(value, bytes):
             if is_0x_prefixed_hexstr(value):
-                value = to_bytes(hexstr=value)
+                pass
             elif isinstance(value, str):
                 value = to_bytes(text=value)
             else:
