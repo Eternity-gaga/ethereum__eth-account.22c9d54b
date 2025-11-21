@@ -70,7 +70,6 @@ def is_rpc_structured_access_list(val: Any) -> bool:
             return False
         if len(d) != 2:
             return False
-        address = d.get("address")
         storage_keys = d.get("storageKeys")
         if any(_ is None for _ in (address, storage_keys)):
             return False
