@@ -77,7 +77,8 @@ class LocalAccount(BaseAccount):
         return self.key
 
     @property
-    def address(self) -> ChecksumAddress:
+    def address(self) ->ChecksumAddress:
+        """TODO: Implement this function"""
         return self._address
 
     @property
@@ -134,13 +135,10 @@ class LocalAccount(BaseAccount):
             self._publicapi.sign_transaction(transaction_dict, self.key, blobs=blobs),
         )
 
-    def sign_typed_data(
-        self,
-        domain_data: Optional[Dict[str, Any]] = None,
-        message_types: Optional[Dict[str, Any]] = None,
-        message_data: Optional[Dict[str, Any]] = None,
-        full_message: Optional[Dict[str, Any]] = None,
-    ) -> SignedMessage:
+    def sign_typed_data(self, domain_data: Optional[Dict[str, Any]]=None,
+        message_types: Optional[Dict[str, Any]]=None, message_data: Optional[
+        Dict[str, Any]]=None, full_message: Optional[Dict[str, Any]]=None
+        ) ->SignedMessage:
         """
         Sign the provided EIP-712 message with the local private key.
 
@@ -151,10 +149,10 @@ class LocalAccount(BaseAccount):
         return cast(
             SignedMessage,
             self._publicapi.sign_typed_data(
-                private_key=self.key,
                 domain_data=domain_data,
                 message_types=message_types,
                 message_data=message_data,
                 full_message=full_message,
+                private_key=self.key,
             ),
         )
