@@ -55,10 +55,7 @@ def is_int_or_prefixed_hexstr(val: Any) -> bool:
 
 
 def is_empty_or_checksum_address(val: Any) -> bool:
-    if val in VALID_EMPTY_ADDRESSES:
-        return True
-    else:
-        return is_valid_address(val)
+    pass
 
 
 def is_rpc_structured_access_list(val: Any) -> bool:
