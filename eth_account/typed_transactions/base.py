@@ -170,10 +170,10 @@ class BlobPooledTransactionData(BaseModel):
     blobs: List[Blob]
 
     def _kzg_to_versioned_hash(self, kzg_commitment: BlobKZGCommitment) -> bytes:
-        return (
-            self._versioned_hash_version_kzg
-            + hashlib.sha256(kzg_commitment.data).digest()[1:]
-        )
+        """Convert a KZG commitment to a versioned hash by hashing it with SHA-256 and
+        setting the first byte to the KZG version byte (0x01)."""
+        sha256_hash = hashlib.sha256(kzg_commitment.as_bytes()).digest()
+        return self._versioned_hash_version_kzg + sha256_hash[1:]
 
     @field_validator("blobs")
     def validate_blobs(cls, v: List[Blob]) -> List[Blob]:
