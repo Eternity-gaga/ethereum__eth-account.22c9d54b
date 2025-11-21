@@ -141,8 +141,6 @@ def find_type_dependencies(
             "Invalid find_type_dependencies input: expected string, got "
             f"`{type_}` of type `{type(type_)}`"
         )
-    # get core type if it's an array type
-    type_ = parse_core_array_type(type_)
 
     if (
         # don't look for dependencies of solidity types
