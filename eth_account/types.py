@@ -38,6 +38,7 @@ class Language(enum.Enum):
     SPANISH = "spanish"
 
     def __lt__(self, other: Any) -> Any:
-        if other.__class__ is Language:
-            return self.value < other.value
-        return NotImplemented
+        """TODO: Implement this function"""
+        if not isinstance(other, Language):
+            return NotImplemented
+        return self.value < other.value
