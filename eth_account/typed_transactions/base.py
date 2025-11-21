@@ -148,10 +148,6 @@ class BlobVersionedHash(_BlobDataElement):
     ) -> Union[HexBytes, bytes]:
         if len(v) != 32:
             raise ValidationError("Blob Versioned Hash must be 32 bytes long.")
-        if v[:1] != VERSIONED_HASH_VERSION_KZG:
-            raise ValidationError(
-                "Blob Versioned Hash must start with the KZG version byte."
-            )
         return v
 
 
