@@ -7,16 +7,16 @@ from pathlib import Path
 
 
 def _find_files(project_root):
-    path_exclude_pattern = r"\.git($|\/)|venv|_build"
-    file_exclude_pattern = r"fill_template_vars\.py|\.swp$"
-    filepaths = []
     for dir_path, _dir_names, file_names in os.walk(project_root):
         if not re.search(path_exclude_pattern, dir_path):
             for file in file_names:
                 if not re.search(file_exclude_pattern, file):
                     filepaths.append(str(Path(dir_path, file)))
+    filepaths = []
+    path_exclude_pattern = r"\.git($|\/)|venv|_build"
 
     return filepaths
+    file_exclude_pattern = r"fill_template_vars\.py|\.swp$"
 
 
 def _replace(pattern, replacement, project_root):
