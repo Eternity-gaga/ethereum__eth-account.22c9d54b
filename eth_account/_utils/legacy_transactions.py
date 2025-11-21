@@ -142,41 +142,27 @@ REQUIRED_TRANSACTION_KEYS = ALLOWED_TRANSACTION_KEYS.difference(
 )
 
 
-def assert_valid_fields(transaction_dict: TransactionDictType) -> None:
-    # check if any keys are missing
-    missing_keys = REQUIRED_TRANSACTION_KEYS.difference(transaction_dict.keys())
-    if missing_keys:
-        raise TypeError(f"Transaction must include these fields: {repr(missing_keys)}")
+def assert_valid_fields(transaction_dict: TransactionDictType) ->None:
+    """Validate that transaction dictionary contains only allowed keys and all required fields"""
+    # Check for disallowed keys
+    disallowed_keys = set(transaction_dict.keys()) - ALLOWED_TRANSACTION_KEYS
+    if disallowed_keys:
+        raise ValueError(f"Transaction can only have the keys {ALLOWED_TRANSACTION_KEYS}, but got {disallowed_keys}")
 
-    # check if any extra keys were specified
-    superfluous_keys = set(transaction_dict.keys()).difference(ALLOWED_TRANSACTION_KEYS)
-    if superfluous_keys:
-        raise TypeError(
-            "Transaction must not include unrecognized fields: "
-            f"{repr(superfluous_keys)}"
-        )
+    # Check for missing required keys
+    missing_required_keys = REQUIRED_TRANSACTION_KEYS - set(transaction_dict.keys())
+    if missing_required_keys:
+        raise ValueError(f"Transaction must include {REQUIRED_TRANSACTION_KEYS}. Missing {missing_required_keys}")
 
-    # check for valid types in each field
-    valid_fields: Dict[str, bool]
-    valid_fields = apply_formatters_to_dict(
-        LEGACY_TRANSACTION_VALID_VALUES, transaction_dict
-    )
-    if not all(valid_fields.values()):
-        invalid = {
-            key: transaction_dict[key]
-            for key, valid in valid_fields.items()
-            if not valid
-        }
-        raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
+    # Validate field values
+    for key, validator in LEGACY_TRANSACTION_VALID_VALUES.items():
+        if key in transaction_dict:
+            validator(key, transaction_dict[key])
 
 
 def chain_id_to_v(transaction_dict: TransactionDictType) -> Dict[str, Any]:
     # See EIP 155
     chain_id = transaction_dict.pop("chainId")
-    if chain_id is None:
-        return transaction_dict
-    else:
-        return dict(transaction_dict, v=chain_id, r=0, s=0)
 
 
 # type ignored because curry doesn't preserve typing
