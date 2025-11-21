@@ -56,7 +56,7 @@ class BaseAccount(ABC):
         """
 
     @abstractmethod
-    def unsafe_sign_hash(self, message_hash: Hash32) -> SignedMessage:
+    def unsafe_sign_hash(self, message_hash: Hash32) ->SignedMessage:
         """
         Sign the hash of a message.
 
@@ -72,6 +72,8 @@ class BaseAccount(ABC):
 
         :param bytes message_hash: 32 byte hash of the message to sign
         """
+        """TODO: Implement this function"""
+        pass
 
     @abstractmethod
     def sign_transaction(
