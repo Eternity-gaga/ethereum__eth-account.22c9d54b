@@ -213,13 +213,15 @@ def hash_struct(
     return bytes(keccak(encoded))
 
 
-def hash_eip712_message(
-    # returns the same hash as `hash_struct`, but automatically determines primary type
-    message_types: Dict[str, List[Dict[str, str]]],
-    message_data: Dict[str, Any],
-) -> bytes:
+def hash_eip712_message(message_types: Dict[str, List[Dict[str, str]]],
+    message_data: Dict[str, Any]) ->bytes:
+    """TODO: Implement this function"""
     primary_type = get_primary_type(message_types)
-    return bytes(keccak(encode_data(primary_type, message_types, message_data)))
+    domain_hash = hash_domain(message_data["domain"])
+    message_hash = hash_struct(primary_type, message_types, message_data["message"])
+    
+    prefix = b'\x19\x01'
+    return bytes(keccak(prefix + domain_hash + message_hash))
 
 
 def hash_domain(domain_data: Dict[str, Any]) -> bytes:
