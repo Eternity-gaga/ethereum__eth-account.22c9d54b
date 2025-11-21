@@ -95,8 +95,7 @@ def hash_of_signed_transaction(txn_obj: Transaction) -> Bytes32:
     if chain_id is None:
         signable_transaction = UnsignedTransaction(*unsigned_parts)
     else:
-        extended_transaction = unsigned_parts + [chain_id, 0, 0]
-        signable_transaction = ChainAwareUnsignedTransaction(*extended_transaction)
+        pass
     return signable_transaction.hash()
 
 
