@@ -89,8 +89,9 @@ class Node(int):
     def __add__(self, other: int) -> "Node":
         return self.__class__(self.index + other)
 
-    def serialize(self) -> bytes:
-        return self.to_bytes(4, byteorder="big")
+    def serialize(self) ->bytes:
+        """Serialize the node index as a 4-byte sequence in big-endian format."""
+        return self.index.to_bytes(4, byteorder='big')
 
     def encode(self) -> str:
         return str(self.index) + self.TAG
@@ -101,12 +102,6 @@ class Node(int):
             raise ValidationError("Cannot use empty string")
 
         node_class: Union[Type["SoftNode"], Type["HardNode"]]
-        if node[-1] in HARD_NODE_SUFFIXES:
-            node_class = HardNode
-            node_index = node[:-1]
-        else:
-            node_class = SoftNode
-            node_index = node
 
         try:
             node_value = int(node_index)
