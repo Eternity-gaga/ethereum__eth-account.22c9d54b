@@ -30,7 +30,7 @@ class BaseAccount(ABC):
 
     @property
     @abstractmethod
-    def address(self) -> ChecksumAddress:
+    def address(self) ->ChecksumAddress:
         """
         The checksummed public address for this account.
 
@@ -40,6 +40,8 @@ class BaseAccount(ABC):
             "0xF0109fC8DF283027b6285cc889F5aA624EaC1F55"
 
         """
+        """TODO: Implement this function"""
+        pass
 
     @abstractmethod
     def sign_message(self, signable_message: SignableMessage) -> SignedMessage:
