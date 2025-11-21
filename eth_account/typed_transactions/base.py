@@ -219,15 +219,17 @@ class BlobPooledTransactionData(BaseModel):
     # https://github.com/python/mypy/issues/1362
     @computed_field  # type: ignore
     @property
-    def proofs(self) -> List[BlobProof]:
+    def proofs(self) ->List[BlobProof]:
+        """TODO: Implement this function"""
         if self._proofs is None:
+            trusted_setup = load_trusted_setup(TRUSTED_SETUP, 0)
             self._proofs = [
                 BlobProof(
                     data=HexBytes(
                         compute_blob_kzg_proof(
                             blob.data,
                             commitment.data,
-                            load_trusted_setup(TRUSTED_SETUP, 0),
+                            trusted_setup
                         )
                     )
                 )
