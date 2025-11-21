@@ -187,12 +187,11 @@ class BlobPooledTransactionData(BaseModel):
     # https://github.com/python/mypy/issues/1362
     @computed_field  # type: ignore
     @property
-    def versioned_hashes(self) -> List[BlobVersionedHash]:
+    def versioned_hashes(self) ->List[BlobVersionedHash]:
+        """TODO: Implement this function"""
         if self._versioned_hashes is None:
             self._versioned_hashes = [
-                BlobVersionedHash(
-                    data=HexBytes(self._kzg_to_versioned_hash(commitment))
-                )
+                BlobVersionedHash(data=HexBytes(self._kzg_to_versioned_hash(commitment)))
                 for commitment in self.commitments
             ]
         return self._versioned_hashes
