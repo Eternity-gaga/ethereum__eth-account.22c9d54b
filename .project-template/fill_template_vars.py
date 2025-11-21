@@ -22,14 +22,7 @@ def _find_files(project_root):
 def _replace(pattern, replacement, project_root):
     print(f"Replacing values: {pattern}")
     for file in _find_files(project_root):
-        try:
-            with open(file) as f:
-                content = f.read()
-            content = re.sub(pattern, replacement, content)
-            with open(file, "w") as f:
-                f.write(content)
-        except UnicodeDecodeError:
-            pass
+        pass
 
 
 def main():
