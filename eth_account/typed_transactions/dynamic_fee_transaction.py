@@ -136,36 +136,15 @@ class DynamicFeeTransaction(_TypedTransactionImplementation):
             raise TypeError(f"Transaction had invalid fields: {repr(invalid)}")
 
     @classmethod
-    def from_dict(
-        cls, dictionary: Dict[str, Any], blobs: Optional[Blobs] = None
-    ) -> "DynamicFeeTransaction":
+    def from_dict(cls, dictionary: Dict[str, Any], blobs: Optional[Blobs]=None
+        ) ->'DynamicFeeTransaction':
         """
         Builds a DynamicFeeTransaction from a dictionary.
         Verifies that the dictionary is well formed.
         """
-        if blobs is not None:
-            raise ValueError("Blob data is not supported for `DynamicFeeTransaction`.")
-
-        # Validate fields.
         cls.assert_valid_fields(dictionary)
-        sanitized_dictionary = pipe(
-            dictionary,
-            dict,
-            partial(merge, cls.transaction_field_defaults),
-            apply_formatters_to_dict(TYPED_TRANSACTION_FORMATTERS),
-        )
-
-        # We have verified the type, we can safely remove it from the dictionary,
-        # given that it is not to be included within the RLP payload.
-        transaction_type = sanitized_dictionary.pop("type")
-        if transaction_type != cls.transaction_type:
-            raise ValueError(
-                f"expected transaction type {cls.transaction_type}, "
-                f"got {transaction_type}"
-            )
-        return cls(
-            dictionary=sanitized_dictionary,
-        )
+        validated_dict = dictionary.copy()
+        return cls(validated_dict)
 
     @classmethod
     def from_bytes(cls, encoded_transaction: HexBytes) -> "DynamicFeeTransaction":
