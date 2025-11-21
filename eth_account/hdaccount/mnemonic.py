@@ -66,11 +66,6 @@ def get_wordlist(language: str) -> List[str]:
         return _cached_wordlists[language]
     with open(WORDLIST_DIR / f"{language}.txt", encoding="utf-8") as f:
         wordlist = [w.strip() for w in f.readlines()]
-    if len(wordlist) != WORDLIST_LEN:
-        raise ValidationError(
-            f"Wordlist should contain {WORDLIST_LEN} words, "
-            f"but it contains {len(wordlist)} words."
-        )
     _cached_wordlists[language] = wordlist
     return wordlist
 
