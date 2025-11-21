@@ -130,7 +130,7 @@ class TypedTransaction:
             transaction=transaction,
         )
 
-    def hash(self) -> bytes:
+    def hash(self) ->bytes:
         """
         Hashes this TypedTransaction to prepare it for signing.
 
