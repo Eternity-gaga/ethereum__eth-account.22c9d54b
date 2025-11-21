@@ -253,8 +253,17 @@ class _TypedTransactionImplementation(ABC):
         pass
 
     @abstractmethod
-    def as_dict(self) -> Dict[str, Any]:
-        pass
+    def as_dict(self) ->Dict[str, Any]:
+        """Returns a dictionary representation of the transaction"""
+        transaction_dict: Dict[str, Any] = {}
+        if self.blob_data is not None:
+            transaction_dict["blob_data"] = {
+                "blobs": [blob.as_hexstr() for blob in self.blob_data.blobs],
+                "commitments": [commitment.as_hexstr() for commitment in self.blob_data.commitments],
+                "proofs": [proof.as_hexstr() for proof in self.blob_data.proofs],
+                "versioned_hashes": [vh.as_hexstr() for vh in self.blob_data.versioned_hashes],
+            }
+        return transaction_dict
 
     @abstractmethod
     def vrs(self) -> Tuple[int, int, int]:
