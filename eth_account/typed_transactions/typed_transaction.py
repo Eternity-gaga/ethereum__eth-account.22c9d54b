@@ -67,11 +67,6 @@ class TypedTransaction:
         self.transaction_type = transaction_type
         self.transaction = transaction
 
-    @property
-    def blob_data(self) -> Optional[BlobPooledTransactionData]:
-        """Returns the blobs associated with this transaction."""
-        return self.transaction.blob_data
-
     @classmethod
     def from_dict(
         cls, dictionary: Dict[str, Any], blobs: Optional[Blobs] = None
@@ -129,17 +124,6 @@ class TypedTransaction:
             transaction_type=transaction_type,
             transaction=transaction,
         )
-
-    def hash(self) -> bytes:
-        """
-        Hashes this TypedTransaction to prepare it for signing.
-
-        As per the EIP-2718 specifications,
-        the hashing format is dictated by the transaction type itself,
-        and so we delegate the call.
-        Note that the return type will be bytes.
-        """
-        return self.transaction.hash()
 
     def encode(self) -> bytes:
         """
