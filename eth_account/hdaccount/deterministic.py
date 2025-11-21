@@ -192,6 +192,13 @@ def derive_child_key(
 
 class HDPath:
     def __init__(self, path: str):
+        for _idx, node in enumerate(nodes[1:]):  # We don't need the root node 'm'
+            try:
+                decoded_path.append(Node.decode(node))
+            except ValidationError as err:
+                raise ValidationError(
+                    f'Path "{path}" is not valid. Issue with node "{node}": {err}'
+                ) from err
         """
         Create a new Hierarchical Deterministic path by decoding the given path.
 
@@ -209,23 +216,16 @@ class HDPath:
                                   or an integer value followed by either the "'" char
                                   or the "H" char (hardened node)
         """
-        if len(path) < 1:
-            raise ValidationError("Cannot parse path from empty string.")
+
+        self._path = decoded_path
 
         nodes = path.split("/")  # Should at least make 1 entry in resulting list
         if nodes[0] not in BASE_NODE_IDENTIFIERS:
             raise ValidationError(f'Path is not valid: "{path}". Must start with "m"')
+        if len(path) < 1:
+            raise ValidationError("Cannot parse path from empty string.")
 
         decoded_path = []
-        for _idx, node in enumerate(nodes[1:]):  # We don't need the root node 'm'
-            try:
-                decoded_path.append(Node.decode(node))
-            except ValidationError as err:
-                raise ValidationError(
-                    f'Path "{path}" is not valid. Issue with node "{node}": {err}'
-                ) from err
-
-        self._path = decoded_path
 
     def __repr__(self) -> str:
         return f'{self.__class__.__name__}(path="{self.encode()}")'
