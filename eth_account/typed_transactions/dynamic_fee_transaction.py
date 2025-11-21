@@ -148,12 +148,6 @@ class DynamicFeeTransaction(_TypedTransactionImplementation):
 
         # Validate fields.
         cls.assert_valid_fields(dictionary)
-        sanitized_dictionary = pipe(
-            dictionary,
-            dict,
-            partial(merge, cls.transaction_field_defaults),
-            apply_formatters_to_dict(TYPED_TRANSACTION_FORMATTERS),
-        )
 
         # We have verified the type, we can safely remove it from the dictionary,
         # given that it is not to be included within the RLP payload.
