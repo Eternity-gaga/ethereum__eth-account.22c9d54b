@@ -65,7 +65,7 @@ access_list_sede_type = CountableList(
 )
 
 
-class AccessListTransaction(_TypedTransactionImplementation):
+class AccessListTransaction():
     """
     Represents an access list transaction per EIP-2930.
     """
