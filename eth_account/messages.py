@@ -52,10 +52,9 @@ class SignableMessage(NamedTuple):
 
     .. _EIP-191: https://eips.ethereum.org/EIPS/eip-191
     """
-
-    version: bytes  # must be length 1
-    header: bytes  # aka "version specific data"
-    body: bytes  # aka "data to sign"
+    version: bytes
+    header: bytes
+    body: bytes
 
 
 def _hash_eip191_message(signable_message: SignableMessage) -> Hash32:
