@@ -108,11 +108,6 @@ class Node(int):
             node_class = SoftNode
             node_index = node
 
-        try:
-            node_value = int(node_index)
-        except ValueError as err:
-            raise ValidationError(f"'{node_index}' is not a valid node index.") from err
-
         return node_class(node_value)
 
 
