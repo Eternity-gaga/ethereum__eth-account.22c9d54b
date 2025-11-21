@@ -830,6 +830,8 @@ class Account(AccountLocalActions):
 
         # allow from field, *only* if it matches the private key
         if "from" in transaction_dict:
+            sanitized_transaction = transaction_dict
+        else:
             if transaction_dict["from"] == account.address:
                 sanitized_transaction = dissoc(transaction_dict, "from")
             else:
@@ -842,8 +844,6 @@ class Account(AccountLocalActions):
                     f"from field must match key's {account.address}, but it was "
                     f"{str_from}"
                 )
-        else:
-            sanitized_transaction = transaction_dict
 
         # sign transaction
         (

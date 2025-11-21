@@ -75,12 +75,35 @@ class AccountLocalActions(ABC):
 
     @combomethod
     @abstractmethod
-    def sign_typed_data(
-        self,
-        private_key: PrivateKeyType,
-        domain_data: Optional[Dict[str, Any]] = None,
-        message_types: Optional[Dict[str, Any]] = None,
-        message_data: Optional[Dict[str, Any]] = None,
-        full_message: Optional[Dict[str, Any]] = None,
-    ) -> SignedMessage:
-        pass
+    def sign_typed_data(self, private_key: PrivateKeyType, domain_data:
+        Optional[Dict[str, Any]]=None, message_types: Optional[Dict[str, Any]]=
+        None, message_data: Optional[Dict[str, Any]]=None, full_message:
+        Optional[Dict[str, Any]]=None) ->SignedMessage:
+        """Sign EIP-712 typed structured data.
+    
+        Args:
+            private_key: The private key to sign with
+            domain_data: The EIP-712 domain data
+            message_types: The type definitions for the message
+            message_data: The message data to be signed
+            full_message: Pre-constructed message containing all components
+        
+        Returns:
+            SignedMessage: The signed message object
+        """
+        from eth_account.messages import encode_typed_data
+        from eth_account import Account
+    
+        if full_message is None:
+            if None in (domain_data, message_types, message_data):
+                raise ValueError("If full_message is not provided, domain_data, "
+                               "message_types and message_data must be provided")
+            full_message = {
+                'types': message_types,
+                'domain': domain_data,
+                'message': message_data,
+                'primaryType': 'Message'  # Default primary type
+            }
+    
+        signable_message = encode_typed_data(full_message)
+        return Account.sign_message(signable_message, private_key)
