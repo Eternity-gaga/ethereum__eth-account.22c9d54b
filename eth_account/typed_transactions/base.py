@@ -169,52 +169,6 @@ class BlobPooledTransactionData(BaseModel):
 
     blobs: List[Blob]
 
-    def _kzg_to_versioned_hash(self, kzg_commitment: BlobKZGCommitment) -> bytes:
-        return (
-            self._versioned_hash_version_kzg
-            + hashlib.sha256(kzg_commitment.data).digest()[1:]
-        )
-
-    @field_validator("blobs")
-    def validate_blobs(cls, v: List[Blob]) -> List[Blob]:
-        if len(v) == 0:
-            raise ValidationError("Blob transactions must contain at least 1 blob.")
-        elif len(v) > 6:
-            raise ValidationError("Blob transactions cannot contain more than 6 blobs.")
-        return v
-
-    # type ignored bc mypy does not support decorated properties
-    # https://github.com/python/mypy/issues/1362
-    @computed_field  # type: ignore
-    @property
-    def versioned_hashes(self) -> List[BlobVersionedHash]:
-        if self._versioned_hashes is None:
-            self._versioned_hashes = [
-                BlobVersionedHash(
-                    data=HexBytes(self._kzg_to_versioned_hash(commitment))
-                )
-                for commitment in self.commitments
-            ]
-        return self._versioned_hashes
-
-    # type ignored bc mypy does not support decorated properties
-    # https://github.com/python/mypy/issues/1362
-    @computed_field  # type: ignore
-    @property
-    def commitments(self) -> List[BlobKZGCommitment]:
-        if self._commitments is None:
-            self._commitments = [
-                BlobKZGCommitment(
-                    data=HexBytes(
-                        blob_to_kzg_commitment(
-                            blob.data, load_trusted_setup(TRUSTED_SETUP, 0)
-                        )
-                    )
-                )
-                for blob in self.blobs
-            ]
-        return self._commitments
-
     # type ignored bc mypy does not support decorated properties
     # https://github.com/python/mypy/issues/1362
     @computed_field  # type: ignore
@@ -234,6 +188,52 @@ class BlobPooledTransactionData(BaseModel):
                 for blob, commitment in zip(self.blobs, self.commitments)
             ]
         return self._proofs
+
+    # type ignored bc mypy does not support decorated properties
+    # https://github.com/python/mypy/issues/1362
+    @computed_field  # type: ignore
+    @property
+    def commitments(self) -> List[BlobKZGCommitment]:
+        if self._commitments is None:
+            self._commitments = [
+                BlobKZGCommitment(
+                    data=HexBytes(
+                        blob_to_kzg_commitment(
+                            blob.data, load_trusted_setup(TRUSTED_SETUP, 0)
+                        )
+                    )
+                )
+                for blob in self.blobs
+            ]
+        return self._commitments
+
+    @field_validator("blobs")
+    def validate_blobs(cls, v: List[Blob]) -> List[Blob]:
+        if len(v) == 0:
+            raise ValidationError("Blob transactions must contain at least 1 blob.")
+        elif len(v) > 6:
+            raise ValidationError("Blob transactions cannot contain more than 6 blobs.")
+        return v
+
+    def _kzg_to_versioned_hash(self, kzg_commitment: BlobKZGCommitment) -> bytes:
+        return (
+            self._versioned_hash_version_kzg
+            + hashlib.sha256(kzg_commitment.data).digest()[1:]
+        )
+
+    # type ignored bc mypy does not support decorated properties
+    # https://github.com/python/mypy/issues/1362
+    @computed_field  # type: ignore
+    @property
+    def versioned_hashes(self) -> List[BlobVersionedHash]:
+        if self._versioned_hashes is None:
+            self._versioned_hashes = [
+                BlobVersionedHash(
+                    data=HexBytes(self._kzg_to_versioned_hash(commitment))
+                )
+                for commitment in self.commitments
+            ]
+        return self._versioned_hashes
 
 
 class _TypedTransactionImplementation(ABC):
