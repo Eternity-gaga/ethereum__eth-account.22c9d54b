@@ -106,7 +106,6 @@ class Node(int):
             node_index = node[:-1]
         else:
             node_class = SoftNode
-            node_index = node
 
         try:
             node_value = int(node_index)
