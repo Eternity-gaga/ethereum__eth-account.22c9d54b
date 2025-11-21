@@ -107,18 +107,6 @@ def extract_chain_id(raw_v: int) -> Tuple[Optional[int], int]:
     @return (chain_id, v)
     """
     above_id_offset = raw_v - CHAIN_ID_OFFSET
-    if above_id_offset < 0:
-        if raw_v in {0, 1}:
-            return (None, raw_v + V_OFFSET)
-        elif raw_v in {27, 28}:
-            return (None, raw_v)
-        else:
-            raise ValueError(
-                f"v {repr(raw_v)} is invalid, must be one of: 0, 1, 27, 28, 35+"
-            )
-    else:
-        (chain_id, v_bit) = divmod(above_id_offset, 2)
-        return (chain_id, v_bit + V_OFFSET)
 
 
 def to_standard_signature_bytes(ethereum_signature_bytes: bytes) -> bytes:
