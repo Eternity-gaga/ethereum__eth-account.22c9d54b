@@ -52,10 +52,12 @@ def pbkdf2_hmac_sha512(passcode: str, salt: str) -> bytes:
     )
 
 
-def ec_point(pkey: bytes) -> bytes:
+def ec_point(pkey: bytes) ->bytes:
     """
     Compute `point(p)`, where `point` is ecdsa point multiplication.
 
     Note: Result is ecdsa public key serialized to compressed form
     """
-    return keys.PrivateKey(HexBytes(pkey)).public_key.to_compressed_bytes()
+    private_key = keys.PrivateKey(pkey)
+    public_key = private_key.public_key
+    return public_key.to_compressed_bytes()
