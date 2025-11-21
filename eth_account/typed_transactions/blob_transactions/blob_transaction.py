@@ -303,21 +303,6 @@ class BlobTransaction(_TypedTransactionImplementation):
             transaction_without_signature_fields
         )
 
-        if self.blob_data is not None:
-            if rlp_structured_txn_without_sig_fields.get("blobVersionedHashes") is None:
-                # If the versioned hashes are not provided, we compute them.
-                rlp_structured_txn_without_sig_fields["blobVersionedHashes"] = [
-                    versioned_hash.data
-                    for versioned_hash in self.blob_data.versioned_hashes
-                ]
-            else:
-                # Validate that the versioned hashes match the computed versioned
-                # hashes.
-                self._validate_versioned_hashes_against_blob_data(
-                    rlp_structured_txn_without_sig_fields["blobVersionedHashes"],
-                    self.blob_data,
-                )
-
         rlp_serializer = self.__class__._unsigned_transaction_serializer
         hash_ = pipe(
             rlp_serializer.from_dict(rlp_structured_txn_without_sig_fields),  # type: ignore  # noqa: E501
