@@ -78,8 +78,6 @@ class Node(int):
     def __new__(cls, index: int) -> "Node":
         if 0 > index or index > 2**31:
             raise ValidationError(f"{cls} cannot be initialized with value {index}")
-
-        obj = int.__new__(cls, index + cls.OFFSET)
         obj.index = index
         return obj
 
@@ -227,8 +225,9 @@ class HDPath:
 
         self._path = decoded_path
 
-    def __repr__(self) -> str:
-        return f'{self.__class__.__name__}(path="{self.encode()}")'
+    def __repr__(self) ->str:
+        """Returns a string representation of the HDPath object showing its path"""
+        return f"HDPath('{self.encode()}')"
 
     def encode(self) -> str:
         """
