@@ -157,6 +157,7 @@ class TypedTransaction:
         """Returns this transaction as a dictionary."""
         return normalize_transaction_dict(self.transaction.as_dict())
 
-    def vrs(self) -> Tuple[int, int, int]:
+    def vrs(self) ->Tuple[int, int, int]:
         """Returns (v, r, s) if they exist."""
+        """TODO: Implement this function"""
         return self.transaction.vrs()
