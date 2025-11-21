@@ -54,81 +54,65 @@ class TypedTransaction:
 
     """
 
-    def __init__(
-        self, transaction_type: int, transaction: _TypedTransactionImplementation
-    ):
+    def __init__(self, transaction_type: int, transaction: _TypedTransactionImplementation):
         """Should not be called directly. Use instead the 'from_dict' method."""
-        if not isinstance(transaction, _TypedTransactionImplementation):
-            raise TypeError(
-                f"expected _TypedTransactionImplementation, got {type(transaction)}"
-            )
-        if not isinstance(transaction_type, int):
-            raise TypeError(f"expected int, got {type(transaction_type)}")
         self.transaction_type = transaction_type
         self.transaction = transaction
 
     @property
     def blob_data(self) -> Optional[BlobPooledTransactionData]:
         """Returns the blobs associated with this transaction."""
-        return self.transaction.blob_data
+        if hasattr(self.transaction, 'blob_data'):
+            return self.transaction.blob_data
+        return None
 
     @classmethod
-    def from_dict(
-        cls, dictionary: Dict[str, Any], blobs: Optional[Blobs] = None
-    ) -> "TypedTransaction":
+    def from_dict(cls, dictionary: Dict[str, Any], blobs: Optional[Blobs] = None) -> 'TypedTransaction':
         """
         Builds a TypedTransaction from a dictionary.
         Verifies the dictionary is well formed.
         """
-        dictionary = set_transaction_type_if_needed(dictionary)
-        if not ("type" in dictionary and is_int_or_prefixed_hexstr(dictionary["type"])):
-            raise ValueError("missing or incorrect transaction type")
-        # Switch on the transaction type to choose the correct constructor.
-        transaction_type = pipe(dictionary["type"], hexstr_if_str(to_int))
-        transaction: Any
-        if transaction_type == AccessListTransaction.transaction_type:
-            transaction = AccessListTransaction
-        elif transaction_type == DynamicFeeTransaction.transaction_type:
-            transaction = DynamicFeeTransaction
-        elif transaction_type == BlobTransaction.transaction_type:
-            transaction = BlobTransaction
+        normalized_dict = normalize_transaction_dict(dictionary)
+        transaction_type = normalized_dict.get('type')
+        
+        if transaction_type is None:
+            normalized_dict = set_transaction_type_if_needed(normalized_dict)
+            transaction_type = normalized_dict.get('type', 0)
+        
+        transaction_type = pipe(transaction_type, hexstr_if_str(to_int))
+        
+        if transaction_type == 1:
+            transaction = AccessListTransaction.from_dict(normalized_dict)
+        elif transaction_type == 2:
+            transaction = DynamicFeeTransaction.from_dict(normalized_dict)
+        elif transaction_type == 3:
+            if blobs is None:
+                raise ValueError("BlobTransaction requires blobs")
+            transaction = BlobTransaction.from_dict(normalized_dict, blobs)
         else:
-            raise TypeError(f"Unknown Transaction type: {transaction_type}")
-        return cls(
-            transaction_type=transaction_type,
-            transaction=transaction.from_dict(dictionary, blobs=blobs),
-        )
+            raise ValueError(f"Unknown transaction type: {transaction_type}")
+            
+        return cls(transaction_type, transaction)
 
     @classmethod
-    def from_bytes(cls, encoded_transaction: HexBytes) -> "TypedTransaction":
+    def from_bytes(cls, encoded_transaction: HexBytes) -> 'TypedTransaction':
         """Builds a TypedTransaction from a signed encoded transaction."""
-        if not isinstance(encoded_transaction, HexBytes):
-            raise TypeError(f"expected Hexbytes, got {type(encoded_transaction)}")
-        if not (len(encoded_transaction) > 0 and encoded_transaction[0] <= 0x7F):
-            raise ValueError("unexpected input")
-
-        transaction: Union[
-            "DynamicFeeTransaction", "AccessListTransaction", "BlobTransaction"
-        ]
-
-        if encoded_transaction[0] == AccessListTransaction.transaction_type:
-            transaction_type = AccessListTransaction.transaction_type
-            transaction = AccessListTransaction.from_bytes(encoded_transaction)
-        elif encoded_transaction[0] == DynamicFeeTransaction.transaction_type:
-            transaction_type = DynamicFeeTransaction.transaction_type
-            transaction = DynamicFeeTransaction.from_bytes(encoded_transaction)
-        elif encoded_transaction[0] == BlobTransaction.transaction_type:
-            transaction_type = BlobTransaction.transaction_type
-            transaction = BlobTransaction.from_bytes(encoded_transaction)
+        if not encoded_transaction:
+            raise ValueError("Empty transaction data")
+            
+        transaction_type = encoded_transaction[0]
+        payload = encoded_transaction[1:]
+        
+        if transaction_type == 1:
+            transaction = AccessListTransaction.decode(payload)
+        elif transaction_type == 2:
+            transaction = DynamicFeeTransaction.decode(payload)
+        elif transaction_type == 3:
+            transaction = BlobTransaction.decode(payload)
         else:
-            # The only known transaction types should be explicit if/elif branches.
-            raise TypeError(
-                f"typed transaction has unknown type: {encoded_transaction[0]}"
-            )
-        return cls(
-            transaction_type=transaction_type,
-            transaction=transaction,
-        )
+            raise ValueError(f"Unknown transaction type: {transaction_type}")
+            
+        return cls(transaction_type, transaction)
 
     def hash(self) -> bytes:
         """
@@ -151,11 +135,11 @@ class TypedTransaction:
         the EIP-2718 does not prescribe a TransactionPayload format,
         leaving types free to implement their own encoding.
         """
-        return bytes([self.transaction_type]) + self.transaction.payload()
+        return bytes([self.transaction_type]) + self.transaction.encode()
 
     def as_dict(self) -> Dict[str, Any]:
         """Returns this transaction as a dictionary."""
-        return normalize_transaction_dict(self.transaction.as_dict())
+        return self.transaction.as_dict()
 
     def vrs(self) -> Tuple[int, int, int]:
         """Returns (v, r, s) if they exist."""
